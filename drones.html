@@ -194,6 +194,13 @@
       try { localStorage.setItem(STORAGE_KEY_COLLECTED, JSON.stringify(collectedItems)); }
       catch (e) { console.error('Failed to save collected items', e); }
     }
+    function noteDelivery(name, source){
+      try {
+        const list = JSON.parse(localStorage.getItem('ship.deliveries.v1') || '[]');
+        list.push({ name: name, source: source, ts: Date.now() });
+        localStorage.setItem('ship.deliveries.v1', JSON.stringify(list.slice(-40)));
+      } catch (e) {}
+    }
 
     function baySlot(i){
       const col = i % 4;
@@ -850,6 +857,7 @@
             timestamp: Date.now()
           });
           d.cargo.push(item.name);
+          noteDelivery(item.name, 'Drones');
         });
         log(d.name + ' loaded ' + poi.items.map(it => it.name).join(', ') + ' — cargo ' + d.cargo.length);
         prompt(d.name + ' hauling ' + d.cargo.length + ' item' + (d.cargo.length === 1 ? '' : 's'));

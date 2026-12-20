@@ -695,6 +695,11 @@
         inventory[key] += 1;
         
         localStorage.setItem(INVENTORY_KEY, JSON.stringify(inventory));
+        try {
+          const deliveries = JSON.parse(localStorage.getItem('ship.deliveries.v1') || '[]');
+          deliveries.push({ name: itemName, source: 'Research Lab', ts: Date.now() });
+          localStorage.setItem('ship.deliveries.v1', JSON.stringify(deliveries.slice(-40)));
+        } catch (err) {}
         log(`Added ${itemName} to Parts Inventory`);
       } catch(e){
         console.error('Failed to add to inventory:', e);

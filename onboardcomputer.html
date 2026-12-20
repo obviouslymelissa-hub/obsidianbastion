@@ -89,6 +89,7 @@
 
     /* Gauge card: uniform sizing to avoid text wrapping affecting layout */
     .gauge-card{
+      box-shadow: 0 0 24px rgba(79,209,197,0.08), inset 0 0 18px rgba(79,209,197,0.04);
       background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);
       padding:14px;
       border-radius:10px;
@@ -625,7 +626,7 @@
         <div class="panel" style="margin-top:12px">
           <h3>🔬 Research Lab</h3>
           <div class="section-body">
-            <div style="color:var(--muted);font-size:13px;margin-bottom:12px">Study drone finds. Discoveries go to the specimen archive. Usable parts go to inventory.</div>
+            <div style="color:var(--muted);font-size:13px;margin-bottom:12px">Finds, archive, and parts.</div>
             <div style="display:flex;justify-content:flex-end">
               <a class="btn" href="research.html">Open</a>
             </div>
@@ -647,7 +648,7 @@
             <div class="tile-icon" aria-hidden="true">🖥️</div>
             <div>
               <div class="tile-title">Mainframe</div>
-              <div class="tile-desc">Health metrics and charts.</div>
+              <div class="tile-desc">Core charts.</div>
             </div>
           </div>
           <div style="display:flex;justify-content:flex-end;margin-top:8px">
@@ -660,7 +661,7 @@
             <div class="tile-icon" aria-hidden="true">☁️</div>
             <div>
               <div class="tile-title">Atmospherics</div>
-              <div class="tile-desc">Planetary weather and composition.</div>
+              <div class="tile-desc">Planet scanner.</div>
             </div>
           </div>
           <div style="display:flex;justify-content:flex-end;margin-top:8px">
@@ -673,7 +674,7 @@
             <div class="tile-icon" aria-hidden="true">🧭</div>
             <div>
               <div class="tile-title">Navigation</div>
-              <div class="tile-desc">Maps, routes and travel controls.</div>
+              <div class="tile-desc">Star map and helm.</div>
             </div>
           </div>
           <div style="display:flex;justify-content:flex-end;margin-top:8px">
@@ -686,7 +687,7 @@
             <div class="tile-icon" aria-hidden="true">📡</div>
             <div>
               <div class="tile-title">Communications</div>
-              <div class="tile-desc">Message streams and channel controls.</div>
+              <div class="tile-desc">Hails and replies.</div>
             </div>
           </div>
           <div style="display:flex;justify-content:flex-end;margin-top:8px">
@@ -699,7 +700,7 @@
             <div class="tile-icon" aria-hidden="true">📦</div>
             <div>
               <div class="tile-title">Inventory</div>
-              <div class="tile-desc">Parts, supplies and orders.</div>
+              <div class="tile-desc">Stores and salvage.</div>
             </div>
           </div>
           <div style="display:flex;justify-content:flex-end;margin-top:8px">
@@ -712,7 +713,7 @@
             <div class="tile-icon" aria-hidden="true">⚡</div>
             <div>
               <div class="tile-title">Power Management</div>
-              <div class="tile-desc">Ship power systems, reactors and fuel telemetry.</div>
+              <div class="tile-desc">Reactor and fuel.</div>
             </div>
           </div>
           <div style="display:flex;justify-content:flex-end;margin-top:8px">
@@ -725,7 +726,7 @@
     <div class="tile-icon" aria-hidden="true">🛡️</div>
     <div>
       <div class="tile-title">Defense</div>
-      <div class="tile-desc">Defensive actions and status.</div>
+      <div class="tile-desc">Shields and rocks.</div>
     </div>
   </div>
   <div style="display:flex;justify-content:flex-end;margin-top:8px">
@@ -738,7 +739,7 @@
             <div class="tile-icon" aria-hidden="true">🛠</div>
             <div>
               <div class="tile-title">Diagnostics</div>
-              <div class="tile-desc">Deep checks, logs and repairs.</div>
+              <div class="tile-desc">Faults and fixes.</div>
             </div>
           </div>
           <div style="display:flex;justify-content:flex-end;margin-top:8px">
@@ -950,7 +951,7 @@ function simulateStep() {
   if (etaEl) etaEl.textContent = Math.round(telemetry.scrubberEtaHours) + 'h';
 
   updateOptimalIndicators();
-  if (Math.random() < 0.08) pushVagueError();
+  if (Math.random() < 0.012) pushVagueError();
 
   // optional: update telemetry feed
   const now = new Date();
@@ -980,11 +981,13 @@ function pushTelemetryLine(text){
 /* small helper to push vague errors */
 function pushVagueError() {
   const messages = [
-    'Subsystem latency exceeded expected threshold',
-    'Telemetry buffer underrun — retry scheduled',
-    'Intermittent signal degradation detected',
-    'Resource allocation warning: throttling non-critical tasks',
-    'Anomalous reading flagged for review'
+    'Life support: CO2 scrubber cycle 2% slow',
+    'Reactor: coolant loop within limits',
+    'Nav lock: star tracker reacquired',
+    'Comms: faint carrier on channel Alpha',
+    'Power bus B dipped, then recovered',
+    'Drone bay: one scout reports low battery',
+    'Hull sensors: micrometeoroid ping, no breach'
   ];
   const msg = messages[Math.floor(Math.random()*messages.length)];
   const when = new Date().toISOString().slice(11,19);
@@ -1085,37 +1088,40 @@ const SoundManager = (function(){
     }
   }
 
-  function beep(duration=150, freq=880, type='sine', when=0, gain=0.18){
+  function beep(duration=320, freq=196, type='sine', when=0, gain=0.07){
     ensureCtx();
-    if (!ctx) return;
+    if (!ctx || mute) return;
     const now = ctx.currentTime + when/1000;
     const o = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
     const g = ctx.createGain();
     o.type = type;
     o.frequency.setValueAtTime(freq, now);
-    g.gain.setValueAtTime(gain * (mute ? 0 : 1), now);
-    o.connect(g); g.connect(ctx.destination);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(380, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.001, gain), now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + duration/1000);
+    o.connect(filter); filter.connect(g); g.connect(ctx.destination);
     o.start(now);
-    o.stop(now + duration/1000);
+    o.stop(now + duration/1000 + 0.02);
   }
 
   function startRedAlert(){
     stopAll();
     redInterval = setInterval(()=> {
-      beep(220, 440, 'sine', 0, 0.12);
-      setTimeout(()=> beep(160, 660, 'sine', 120, 0.12), 80);
-    }, 420);
+      beep(340, 196, 'sine', 0, 0.06);
+      setTimeout(()=> beep(260, 146, 'triangle', 0, 0.045), 380);
+    }, 1200);
     document.body.classList.add('red-alert');
-    console.log('Red alert started');
   }
 
-  // Start EVAC using the same beep pattern as Red Alert
   function startEvac(){
     stopAll();
     evacInterval = setInterval(()=> {
-      beep(220, 440, 'sine', 0, 0.12);
-      setTimeout(()=> beep(160, 660, 'sine', 120, 0.12), 80);
-    }, 420);
+      beep(300, 174, 'sine', 0, 0.055);
+      setTimeout(()=> beep(240, 130, 'triangle', 0, 0.04), 420);
+    }, 1300);
     document.body.classList.add('evac');
     console.log('Evac started (using red-alert beep pattern)');
   }
@@ -1284,8 +1290,15 @@ function dispatchPods(count){
       pod.className = 'pod enroute';
       pod.innerHTML = `<div>Pod ${i+1}</div><div class="status">EN ROUTE</div>`;
       if (pods) pods.appendChild(pod);
-      
-      // Timer for when this specific pod docks
+
+      const arriveTimer = setTimeout(() => {
+        if (!pod || !pod.parentNode) return;
+        pod.className = 'pod arrived';
+        const st = pod.querySelector('.status');
+        if (st) st.textContent = 'ARRIVED';
+      }, Math.round(travelTime * 0.62));
+      evacTimers.push(arriveTimer);
+
       const dockTimer = setTimeout(() => {
         if (!pod || !pod.parentNode) return;
         pod.className = 'pod docked';

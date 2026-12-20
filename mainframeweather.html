@@ -949,9 +949,9 @@
     const existing = JSON.parse(localStorage.getItem('pb_favorites') || '[]');
     existing.push(entry);
     localStorage.setItem('pb_favorites', JSON.stringify(existing));
-    el.saveNote.textContent = `Saved as favorite (${entry.name})`;
+    el.saveNote.innerHTML = `Saved as favorite (${entry.name}). <a href="navigationconsole.html?dest=${encodeURIComponent(entry.name)}" style="color:var(--accent);font-weight:700">Open in Navigation</a>`;
     renderGallery();
-    setTimeout(()=> el.saveNote.textContent = '', 3000);
+    setTimeout(() => { if (el.saveNote) el.saveNote.style.opacity = '1'; }, 3000);
   }
 
   function renderGallery(){

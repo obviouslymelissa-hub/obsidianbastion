@@ -773,6 +773,12 @@ async function start(){
   }
   updateOverallStatus('Idle');
   publishNav();
+  const destParam = urlParams.get('dest');
+  if(destParam){
+    const input = $('customGotoInput');
+    if(input) input.value = destParam;
+    await goToTypedDestination(destParam, 'warp');
+  }
 }
 
 function escapeHtml(str){ return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }

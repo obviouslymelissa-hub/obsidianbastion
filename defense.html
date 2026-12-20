@@ -163,10 +163,14 @@
         const o = audioCtx.createOscillator();
         const g = audioCtx.createGain();
         o.type = type || 'square';
-        o.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        g.gain.setValueAtTime(gain || 0.05, audioCtx.currentTime);
+        o.type = 'sine';
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 520;
+        o.frequency.setValueAtTime(Math.min(freq, 360), audioCtx.currentTime);
+        g.gain.setValueAtTime(Math.min(gain || 0.04, 0.05), audioCtx.currentTime);
         g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-        o.connect(g); g.connect(audioCtx.destination);
+        o.connect(filter); filter.connect(g); g.connect(audioCtx.destination);
         o.start(); o.stop(audioCtx.currentTime + dur);
       } catch (e) {}
     }
@@ -233,6 +237,9 @@
           const list = JSON.parse(localStorage.getItem(COLLECTED_KEY) || '[]');
           list.push({ id: 'def-' + Date.now() + '-' + Math.floor(Math.random()*999), name: name, mundane: false, source: 'Defense salvage', timestamp: Date.now() });
           localStorage.setItem(COLLECTED_KEY, JSON.stringify(list));
+          const deliveries = JSON.parse(localStorage.getItem('ship.deliveries.v1') || '[]');
+          deliveries.push({ name: name, source: 'Defense salvage', ts: Date.now() });
+          localStorage.setItem('ship.deliveries.v1', JSON.stringify(deliveries.slice(-40)));
           showBanner('Research sample: ' + name, 1800);
           log('Salvage for the lab: ' + name);
         } else {
@@ -241,6 +248,9 @@
           const inv = JSON.parse(localStorage.getItem(INVENTORY_KEY) || '{}');
           inv[name] = (inv[name] || 0) + 1;
           localStorage.setItem(INVENTORY_KEY, JSON.stringify(inv));
+          const deliveries = JSON.parse(localStorage.getItem('ship.deliveries.v1') || '[]');
+          deliveries.push({ name: name, source: 'Defense salvage', ts: Date.now() });
+          localStorage.setItem('ship.deliveries.v1', JSON.stringify(deliveries.slice(-40)));
           showBanner('Parts Inventory +1 ' + name, 1800);
           log('Stowed ' + name + ' in parts inventory');
         }
@@ -287,7 +297,7 @@
         manual: manual,
         life: 0
       });
-      tone(manual ? 880 : 520, 0.06, 'square', manual ? 0.04 : 0.025);
+      tone(manual ? 320 : 220, 0.07, 'sine', manual ? 0.04 : 0.025);
     }
 
     function hitTest(x, y){

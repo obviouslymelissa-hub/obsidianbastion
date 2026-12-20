@@ -132,6 +132,12 @@
               <p class="mt-2 mb-0 muted">Food, Water and Medical Kits</p>
             </div>
           </div>
+          <div class="col-12">
+            <div class="card p-3">
+              <h6 class="card-title">Recent Salvage &amp; Research Deliveries</h6>
+              <ul id="deliveryLog" class="list-group list-group-flush"></ul>
+            </div>
+          </div>
 
           <!-- Restock Suggestions moved to left column, below the charts -->
           <div class="col-12">
@@ -510,7 +516,7 @@
         const allPartsData = allPartsKeys.map(k => inventory[k] || 0);
         
         // Generate colors: use standard colors for standard parts, generate for custom
-        const standardColors = ['#6b4f4f','#937746','#4e6b6f','#3e6f59','#355d78','#556b61','#7a5e46'];
+        const standardColors = ['#ff6b8a','#ffb020','#3ee0ff','#3dff9a','#7c8cff','#d8b4fe','#ffd166'];
         const numStandardColors = Math.min(PARTS_ORDER.length, standardColors.length);
         const numCustom = customPartKeys.length + inventoryOnlyKeys.length;
         const customColors = Array.from({ length: numCustom }, (_, i) => {
@@ -541,6 +547,29 @@
       const d = new Date(ts);
       return d.toLocaleTimeString();
     }
+
+    function renderDeliveries() {
+      const el = document.getElementById('deliveryLog');
+      if (!el) return;
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem('ship.deliveries.v1') || '[]'); } catch (e) { list = []; }
+      el.innerHTML = '';
+      if (!list.length) {
+        const li = document.createElement('li');
+        li.className = 'list-group-item bg-transparent';
+        li.textContent = 'No deliveries yet. Collect with drones, finish research, or clear a defense wave.';
+        el.appendChild(li);
+        return;
+      }
+      list.slice().reverse().slice(0, 12).forEach(d => {
+        const li = document.createElement('li');
+        li.className = 'list-group-item bg-transparent';
+        const when = new Date(d.ts).toLocaleString();
+        li.textContent = when + ' — ' + (d.name || 'item') + ' (' + (d.source || 'ship') + ')';
+        el.appendChild(li);
+      });
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) renderDeliveries(); });
 
     function renderLog() {
       orderLogEl.innerHTML = '';
@@ -956,12 +985,13 @@
             datasets: [{
               data: PARTS_ORDER.map(k => inventory[k] || 0),
               // darker, more muted palette (reduced brightness)
-              backgroundColor: ['#6b4f4f','#937746','#4e6b6f','#3e6f59','#355d78','#556b61','#7a5e46'],
+              backgroundColor: ['#ff6b8a','#ffb020','#3ee0ff','#3dff9a','#7c8cff','#d8b4fe','#ffd166'],
               hoverOffset: 6
             }]
           },
           options: {
-            plugins: { legend: { labels: { color: '#e6eef8' } } }
+            layout: { padding: 12 },
+            plugins: { legend: { position: 'bottom', labels: { color: '#e8fff8', padding: 16, boxWidth: 14, font: { size: 13 } } } }
           }
         });
 
@@ -972,17 +1002,18 @@
             datasets: [{
               data: SUPPLIES_ORDER.map(k => inventory[k] || 0),
               // darker supplies palette
-              backgroundColor: ['#3e6f59', '#355d78', '#7a5858'],
+              backgroundColor: ['#3dff9a', '#3ee0ff', '#ff6b8a'],
               hoverOffset: 6
             }]
           },
-          options: { plugins: { legend: { labels: { color: '#e6eef8' } } } }
+          options: { layout: { padding: 12 }, plugins: { legend: { position: 'bottom', labels: { color: '#e8fff8', padding: 16, boxWidth: 14, font: { size: 13 } } } } }
         });
       }
 
       // initial render that depends on DOM & charts
       renderLog();
       refreshCharts();
+      renderDeliveries();
       renderRestockSuggestions();
       renderUsageLog();
       populateUseItemDropdown();

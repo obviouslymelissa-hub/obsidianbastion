@@ -128,7 +128,8 @@ if (canvas && fx) {
       ensureAudio();
       const blip = audioCtx.createOscillator();
       const g = audioCtx.createGain();
-      blip.frequency.value = dir > 0 ? 740 : 320;
+      blip.type = 'sine';
+      blip.frequency.value = dir > 0 ? 280 : 168;
       g.gain.value = 0.05;
       blip.connect(g); g.connect(audioCtx.destination);
       blip.start(); blip.stop(audioCtx.currentTime + 0.12);
@@ -284,13 +285,16 @@ if (canvas && fx) {
       actx = new (window.AudioContext || window.webkitAudioContext)();
       const o = actx.createOscillator();
       const g = actx.createGain();
-      o.type = modeName === 'hyper' ? 'square' : 'sawtooth';
-      o.frequency.setValueAtTime(modeName === 'hyper' ? 180 : modeName === 'warp' ? 90 : 220, actx.currentTime);
+      o.type = 'triangle';
+      const filter = actx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 420;
+      o.frequency.setValueAtTime(modeName === 'hyper' ? 150 : modeName === 'warp' ? 90 : 180, actx.currentTime);
       o.frequency.linearRampToValueAtTime(modeName === 'regular' ? 140 : 40, actx.currentTime + 1);
       g.gain.setValueAtTime(0.0001, actx.currentTime);
       g.gain.exponentialRampToValueAtTime(0.05, actx.currentTime + 0.05);
       g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + (modeName === 'hyper' ? 0.55 : 1.3));
-      o.connect(g); g.connect(actx.destination);
+      o.connect(filter); filter.connect(g); g.connect(actx.destination);
       o.start();
       o.stop(actx.currentTime + 1.4);
     } catch (e) {}

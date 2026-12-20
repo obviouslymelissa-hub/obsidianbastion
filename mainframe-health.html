@@ -490,9 +490,9 @@
       type:'line',
       data:{
         datasets:[
-          {label:'Warp Core %', data: series.cpu, borderColor:'#66a0ff', backgroundColor: 'rgba(102,160,255,0.06)', yAxisID:'y1', tension:0.3, fill:true},
-          {label:'Thermal Queue (ms)', data: series.io, borderColor:'#78e08f', backgroundColor: 'rgba(120,224,143,0.04)', yAxisID:'y2', tension:0.3},
-          {label:'Comm Latency (ms)', data: series.net, borderColor:'#ffb86b', backgroundColor: 'rgba(255,184,107,0.02)', yAxisID:'y2', tension:0.3}
+          {label:'Warp Core %', data: series.cpu, borderColor:'#3ee0ff', backgroundColor: 'rgba(62,224,255,0.18)', yAxisID:'y1', tension:0.3, fill:true},
+          {label:'Thermal Queue (ms)', data: series.io, borderColor:'#3dff9a', backgroundColor: 'rgba(61,255,154,0.12)', yAxisID:'y2', tension:0.3},
+          {label:'Comm Latency (ms)', data: series.net, borderColor:'#ffb020', backgroundColor: 'rgba(255,176,32,0.12)', yAxisID:'y2', tension:0.3}
         ]
       },
       options:{
@@ -535,8 +535,8 @@
           {
             label:'Contention Score',
             data: series.contention,
-            backgroundColor:'rgba(255,150,80,0.18)',
-            borderColor:'rgba(255,150,80,0.8)',
+            backgroundColor:'rgba(192,132,252,0.35)',
+            borderColor:'#d8b4fe',
             borderWidth:1
           }
         ]
@@ -547,7 +547,7 @@
     const packetCtx = document.getElementById('packetChart').getContext('2d');
     const packetChart = new Chart(packetCtx, {
       type:'line',
-      data:{datasets:[{label:'Comms Integrity %', data: series.packetLoss, borderColor:'#ff7b7b', tension:0.2, pointRadius:2}]},
+      data:{datasets:[{label:'Comms Integrity %', data: series.packetLoss, borderColor:'#ff6b8a', backgroundColor:'rgba(255,107,138,0.15)', tension:0.2, pointRadius:2, fill:true}]},
       options:{animation:false, parsing:false, scales:{x:{type:'linear', ticks:{display:false}}, y:{beginAtZero:true, max:15}}, plugins:{legend:{display:false}}}
     });
 

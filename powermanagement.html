@@ -337,12 +337,13 @@
         </div>
 
         <div style="margin-top:6px;">
-          <h3 style="color:var(--muted); font-size:13px; margin:0 0 8px 0;">Controls</h3>
+          <h3 style="color:var(--accent); font-size:13px; margin:0 0 8px 0;">Engine Power Routing</h3>
+          <div class="small" style="margin-bottom:8px">These buttons move reactor power into the thruster capacitors. Flying the ship stays on the Helm.</div>
           <div class="controls">
             <div class="group" style="flex-direction:column; gap:12px;">
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button id="boostBtn" class="btn">Activate Boosters</button>
-                <button id="drainBtn" class="btn">Increase Thrust</button>
+                <button id="boostBtn" class="btn">Route power to capacitors</button>
+                <button id="drainBtn" class="btn">Draw capacitor charge</button>
               </div>
               <button id="shutdownBtn" class="btn danger" style="width:100%; font-size:15px; padding:12px 10px;">Shutdown System</button>
             </div>
@@ -453,7 +454,7 @@
       data: {
         labels,
         datasets:[
-          { label:'Overall Power (kW)', data: overallHistory, borderColor:'rgba(45,212,191,0.95)', backgroundColor:'rgba(45,212,191,0.06)', tension:0.18, pointRadius:0, fill:true },
+          { label:'Overall Power (kW)', data: overallHistory, borderColor:'#3ee0ff', backgroundColor:'rgba(62,224,255,0.18)', tension:0.18, pointRadius:0, fill:true },
           { label:'Event', data:eventEmpty.slice(), borderColor:'rgba(255,223,63,0.95)', backgroundColor:'rgba(255,223,63,0.06)', tension:0.18, pointRadius:0, borderWidth:3, order:2 }
         ]
       },
@@ -468,7 +469,7 @@
     const reactorChart = new Chart(ctxReact, {
       type:'line',
       data:{ labels, datasets:[
-        { label:'Reactor Output (kW)', data: reactorHistory, borderColor:'rgba(96,165,250,0.9)', backgroundColor:'rgba(96,165,250,0.06)', tension:0.18, pointRadius:0, fill:true },
+        { label:'Reactor Output (kW)', data: reactorHistory, borderColor:'#c084fc', backgroundColor:'rgba(192,132,252,0.16)', tension:0.18, pointRadius:0, fill:true },
         { label:'Event', data:eventEmpty.slice(), borderColor:'rgba(255,223,63,0.95)', backgroundColor:'rgba(255,223,63,0.06)', tension:0.22, pointRadius:0, borderWidth:3, order:2 }
       ]},
       options: Object.assign({}, commonOptions, {
@@ -480,7 +481,7 @@
     const ctxFuel = document.getElementById('fuelChart').getContext('2d');
     const fuelChart = new Chart(ctxFuel, {
       type: 'doughnut',
-      data: { labels: ['Fuel','Empty'], datasets:[{ data: [fuelPercent, 100-fuelPercent], backgroundColor:['rgba(255,193,7,0.95)','rgba(255,255,255,0.06)'], hoverOffset:4, borderWidth:0 }] },
+      data: { labels: ['Fuel','Empty'], datasets:[{ data: [fuelPercent, 100-fuelPercent], backgroundColor:['#ffb020','rgba(255,255,255,0.08)'], hoverOffset:4, borderWidth:0 }] },
       options: { cutout: '70%', responsive:true, maintainAspectRatio:false, plugins:{ tooltip:{ enabled:false }, legend:{ display:false } } }
     });
 
@@ -544,7 +545,7 @@
       boostActive = active;
       boostEventRemaining = active ? 6 : 0;
       boostBtn.classList.toggle('primary', active);
-      boostBtn.textContent = active ? 'Deactivate Boosters' : 'Activate Boosters';
+      boostBtn.textContent = active ? 'Stop capacitor routing' : 'Route power to capacitors';
       if (active) {
         injectImmediateOverlay(reactorChart, 1, reactorOutput + 160);
         injectImmediateOverlay(powerChart, 1, calculateOverallPower() + 160);
@@ -559,7 +560,7 @@
       drainActive = active;
       drainEventRemaining = active ? 8 : 0;
       drainBtn.classList.toggle('primary', active);
-      drainBtn.textContent = active ? 'Stop Thrust Increase' : 'Increase Thrust';
+      drainBtn.textContent = active ? 'Stop capacitor draw' : 'Draw capacitor charge';
       if (active) {
         injectImmediateOverlay(reactorChart, 1, reactorOutput + 260);
         injectImmediateOverlay(powerChart, 1, calculateOverallPower() + 260);
@@ -607,8 +608,8 @@
         // make sure events are stopped
         boostActive = drainActive = false;
         boostEventRemaining = drainEventRemaining = fuelEventRemaining = 0;
-        boostBtn.classList.remove('primary'); boostBtn.textContent = 'Activate Boosters';
-        drainBtn.classList.remove('primary'); drainBtn.textContent = 'Increase Thrust';
+        boostBtn.classList.remove('primary'); boostBtn.textContent = 'Route power to capacitors';
+        drainBtn.classList.remove('primary'); drainBtn.textContent = 'Draw capacitor charge';
         addLog('SYSTEM SHUTDOWN INITIATED: ramping down reactor, grid and core temperature.');
         injectImmediateOverlay(reactorChart, 1, null);
         injectImmediateOverlay(powerChart, 1, null);
