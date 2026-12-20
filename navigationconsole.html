@@ -57,8 +57,23 @@
     .app-header{ display:flex; align-items:center; margin-bottom:12px; }
     .header-actions{ margin-left:auto; display:flex; gap:8px; align-items:center; }
 
-    .map-large{ background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00)); border:1px solid rgba(255,255,255,0.03); border-radius:12px; padding:12px; box-shadow:0 6px 18px rgba(2,6,23,0.6); margin-bottom:12px; overflow:hidden; }
-    #mapSvgLarge{ width:100%; height:240px; display:block; }
+    .map-large{ background:#05070d; border:1px solid rgba(79,209,197,0.16); border-radius:12px; padding:0; box-shadow:0 6px 18px rgba(2,6,23,0.6); margin-bottom:12px; overflow:hidden; }
+    #navViewport{ position:relative; height:min(58vh, 560px); min-height:360px; }
+    #mapStage, #helmCanvas, #travelFx { position:absolute; inset:0; width:100%; height:100%; }
+    #mapSvgLarge{ width:100%; height:100%; display:block; background:#05070d; }
+    #helmCanvas{ display:none; }
+    #travelFx{ pointer-events:none; z-index:4; }
+    .mode-toggle{ position:absolute; z-index:6; top:10px; left:10px; display:flex; gap:6px; }
+    .mode-toggle button.active{ box-shadow:0 0 0 2px rgba(79,209,197,0.45); }
+    #helmHud{ display:none; position:absolute; inset:0; z-index:5; pointer-events:none; }
+    #helmHud.on{ display:block; }
+    #helmInspect{ position:absolute; left:12px; bottom:12px; max-width:280px; background:rgba(8,14,22,0.88); border:1px solid rgba(79,209,197,0.3); border-radius:10px; padding:10px; pointer-events:auto; }
+    .pad, .gearpad{ position:absolute; bottom:12px; display:grid; gap:6px; pointer-events:auto; }
+    .pad{ left:12px; grid-template-columns: repeat(3, 42px); }
+    .pad button, .gearpad button{ background:rgba(8,16,24,0.85); color:var(--accent); border:1px solid rgba(79,209,197,0.35); border-radius:8px; padding:8px; font-weight:800; }
+    .pad button[data-k="w"]{ grid-column:2; }
+    .gearpad{ right:12px; }
+    #helmReadout{ position:absolute; top:12px; right:12px; background:rgba(8,14,22,0.8); border:1px solid rgba(79,209,197,0.25); border-radius:10px; padding:8px 10px; font-size:12px; color:var(--text-muted); }
 
     .status-banner{ padding:8px 12px; margin-bottom:12px; border-radius:8px; background:rgba(0,0,0,0.2); color:var(--muted); }
 
@@ -68,7 +83,8 @@
     .panel.systems h2, .panel.planets h2{ margin:0 0 8px 0; font-size:18px; }
     .panel.details h3{ margin:0 0 8px 0; font-size:16px; }
 
-    .list{ display:flex; flex-direction:column; gap:8px; max-height:360px; overflow:auto; padding-right:6px; }
+    .list{ display:flex; flex-direction:column; gap:8px; max-height:200px; overflow:auto; padding-right:6px; }
+    #solarSystemsGrid.grid{ grid-template-columns: 260px 1fr; }
     .systems .list button, .planets .list button { text-align:left; background:transparent; border:0; padding:8px; border-radius:8px; color:#bfe6ff; cursor:pointer; }
     .systems .list button:hover, .planets .list button:hover { background:rgba(255,255,255,0.02); }
 
@@ -114,29 +130,75 @@
   <header class="site-header">
     <div class="header-inner" role="banner" aria-label="Obsidian Bastion header">
       <div class="header-left">
+        <a href="index.html" class="header-home" aria-label="Obsidian Bastion home">
         <div class="site-emblem" aria-hidden="true" title="Obsidian Bastion emblem">
-          <img src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/StrOpBoard.png" alt="Strategic Operations Board">
+          <img src="images/StrOpBoard.png" alt="Strategic Operations Board">
         </div>
         <div class="header-text" aria-label="Site title">
           <h1>Obsidian Bastion</h1>
           <h2>Navigation Console</h2>
         </div>
+        </a>
       </div>
       <div class="header-right">
-        <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/onboardcomputer.html" class="return-command-hub" aria-label="Return to Onboard Computer">← Return</a>
+        <a href="onboardcomputer.html" class="return-command-hub" aria-label="Return to Onboard Computer">← Return to Onboard Computer</a>
       </div>
     </div>
   </header>
 
   <div class="app">
 
-    <!-- Large separate map -->
-    <div id="mapLarge" class="map-large panel" aria-label="Navigation Map">
-      <svg id="mapSvgLarge" viewBox="0 0 1000 320" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Large star system map"></svg>
+    <div id="navViewport" class="map-large panel" aria-label="Navigation viewport">
+      <div class="mode-toggle" role="tablist">
+        <button type="button" id="modeMap" class="btn active">Star Map</button>
+        <button type="button" id="modeHelm" class="btn">Helm Pilot</button>
+      </div>
+      <div id="mapStage">
+        <svg id="mapSvgLarge" viewBox="0 0 1000 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Large star system map"></svg>
+      </div>
+      <canvas id="helmCanvas"></canvas>
+      <canvas id="travelFx"></canvas>
+      <div id="helmHud">
+        <div id="helmReadout">Helm</div>
+        <div id="helmInspect" hidden></div>
+        <div class="pad" aria-label="Flight pad">
+          <button type="button" data-k="w">▲</button>
+          <button type="button" data-k="a">◀</button>
+          <button type="button" data-k="s">▼</button>
+          <button type="button" data-k="d">▶</button>
+        </div>
+        <div class="gearpad">
+          <button type="button" id="gearUp">Gear up</button>
+          <button type="button" id="gearDown">Gear down</button>
+          <button type="button" id="helmSound">Sound off</button>
+        </div>
+      </div>
     </div>
 
-    <!-- Overall travel/status banner -->
     <div id="overallStatus" class="status-banner muted">Status: Idle</div>
+
+    <section class="panel" id="flightBar" style="margin-bottom:12px">
+      <div id="detailsCard">
+        <h3 id="planetName" style="margin:0 0 4px">—</h3>
+        <div id="planetSummary">Select a world, or type a place and press Go.</div>
+        <div class="meta">
+          <div><strong>Type</strong> <span id="planetType">—</span></div>
+          <div><strong>Orbit</strong> <span id="planetOrbit">—</span></div>
+          <div><strong>Radius</strong> <span id="planetRadius">—</span></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
+        <select id="travelModeSelect" title="Travel mode">
+          <option value="regular">Regular</option>
+          <option value="warp">Warp</option>
+          <option value="hyper">Hyperwarp</option>
+        </select>
+        <button id="travelBtn" class="btn" type="button">Travel</button>
+        <input id="customGotoInput" placeholder="Type a world or custom place" style="flex:1;min-width:180px;padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit" />
+        <button id="customGotoBtn" class="btn" type="button">Go</button>
+      </div>
+      <div class="small-muted">Regular flies the ship across the map. Warp opens a star tunnel. Hyperwarp is a quantum flash. Helm Pilot lets you fly the current system by hand.</div>
+    </section>
 
     <!-- Collapsible solar systems section wrapper -->
     <section class="panel" style="max-width:1100px;margin:0 auto 18px;padding:12px;display:block">
@@ -155,40 +217,11 @@
           <div id="planetsList" class="list"></div>
         </section>
 
-        <aside class="panel details" aria-label="Details">
-          <div id="detailsCard">
-            <h3 id="planetName">—</h3>
-            <div id="planetSummary">—</div>
-            <div class="meta">
-              <div><strong>Type</strong> <span id="planetType">—</span></div>
-              <div><strong>Orbit</strong> <span id="planetOrbit">—</span></div>
-              <div><strong>Radius</strong> <span id="planetRadius">—</span></div>
-            </div>
-
-            <div class="controls">
-              <button id="travelBtn" class="btn">Travel</button>
-            </div>
-
-          </div>
-        </aside>
       </main>
     </section>
 
-    <!-- Custom location / travel mode panel (separate section) -->
-    <section class="panel custom" aria-label="Custom Location" style="max-width:1100px;margin:18px auto 28px;display:block">
-      <h3>Go to a custom location</h3>
-      <div style="display:flex;gap:8px;align-items:center">
-        <input id="customGotoInput" placeholder="Type location (e.g. Earth, Sol-03b, Kepler-452/Kepler-452b)" style="flex:1;padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit" />
-        <select id="travelModeSelect" title="Travel mode">
-          <option value="regular">Regular</option>
-          <option value="warp">Warp</option>
-          <option value="hyper">Hyperwarp</option>
-        </select>
-        <button id="customGotoBtn" class="btn">Go</button>
-      </div>
-      <div class="small-muted" style="margin-top:8px">Regular = steady transit. Warp = faster with pulse. Hyperwarp = near-instant flash.</div>
-
-      <!-- NEW: Two-column layout for Favorites and Recently Travelled -->
+    <section class="panel custom" aria-label="Saved places" style="max-width:1100px;margin:18px auto 28px;display:block">
+      <h3 style="margin-top:0">Favorites &amp; recent jumps</h3>
       <div style="margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:16px;" class="saved-locations-grid">
         <div>
           <h4 style="margin:6px 0 10px 0">Favorites</h4>
@@ -203,7 +236,7 @@
 
     <footer class="app-footer" style="max-width:1100px;margin:0 auto;padding:12px 18px;color:var(--muted);font-size:13px;text-align:center;border-top:1px solid rgba(255,255,255,0.03);margin-top:18px;">
       <div style="margin-bottom:10px">
-        <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/index.html" style="color:var(--accent);text-decoration:none;font-weight:600">Vessel Profile</a>
+        <a href="index.html" style="color:var(--accent);text-decoration:none;font-weight:600">Vessel Profile</a>
       </div>
       <small style="font-style:italic">&copy; 2026 - Turning Imagination Into Galactic Frontiers.</small>
     </footer>
@@ -265,6 +298,54 @@
             { "id": "Sirius-A", "name": "Carter's Star (Sirius A)", "index": 1, "orbitalAU": 0, "radiusEarth": 1.71, "massEarth": 685000, "type": "Star", "summary": "Brilliant A1V-class main-sequence star (spectral type A1V, ~9,940 K), the brightest star in Earth's night sky at magnitude -1.46. Mass: 2.06 M☉. Named in honor of Captain Carter." },
             { "id": "Sirius-B", "name": "Sirius B", "index": 2, "orbitalAU": 20, "radiusEarth": 0.92, "massEarth": 338000, "type": "White Dwarf", "summary": "DA2-type white dwarf companion (spectral type DA2, ~25,200 K) orbiting Sirius A with 50-year period. Mass: 1.018 M☉. One of the nearest and most massive white dwarfs to Earth." }
           ]
+        },
+        {
+          "id": "TRAPPIST-1",
+          "name": "TRAPPIST-1",
+          "coords": [520, 160],
+          "star": { "name": "TRAPPIST-1", "class": "M", "luminosityFactor": 0.0005 },
+          "planets": [
+            { "id": "TRAPPIST-1b", "name": "TRAPPIST-1b", "index": 1, "orbitalAU": 0.011, "radiusEarth": 1.12, "massEarth": 1.02, "type": "Terrestrial", "summary": "Innermost hot world, baked by the red dwarf." },
+            { "id": "TRAPPIST-1c", "name": "TRAPPIST-1c", "index": 2, "orbitalAU": 0.015, "radiusEarth": 1.10, "massEarth": 1.16, "type": "Terrestrial", "summary": "Rocky and warm, with a tight year." },
+            { "id": "TRAPPIST-1d", "name": "TRAPPIST-1d", "index": 3, "orbitalAU": 0.022, "radiusEarth": 0.78, "massEarth": 0.30, "type": "Terrestrial", "summary": "Smaller world on the inner edge of the temperate zone." },
+            { "id": "TRAPPIST-1e", "name": "TRAPPIST-1e", "index": 4, "orbitalAU": 0.029, "radiusEarth": 0.91, "massEarth": 0.77, "type": "Terrestrial", "summary": "Best habitable-zone candidate in the family." },
+            { "id": "TRAPPIST-1f", "name": "TRAPPIST-1f", "index": 5, "orbitalAU": 0.038, "radiusEarth": 1.05, "massEarth": 0.93, "type": "Terrestrial", "summary": "Cool terrestrial world, possibly icy." },
+            { "id": "TRAPPIST-1g", "name": "TRAPPIST-1g", "index": 6, "orbitalAU": 0.047, "radiusEarth": 1.15, "massEarth": 1.15, "type": "Terrestrial", "summary": "Largest of the seven, dim and cold." },
+            { "id": "TRAPPIST-1h", "name": "TRAPPIST-1h", "index": 7, "orbitalAU": 0.062, "radiusEarth": 0.77, "massEarth": 0.33, "type": "Terrestrial", "summary": "Outermost, a quiet frozen outpost." }
+          ]
+        },
+        {
+          "id": "Vega",
+          "name": "Vega",
+          "coords": [640, 90],
+          "star": { "name": "Vega", "class": "A", "luminosityFactor": 40 },
+          "planets": [
+            { "id": "Vega-b", "name": "Vega Prime", "index": 1, "orbitalAU": 0.8, "radiusEarth": 1.4, "massEarth": 2.1, "type": "Super-Earth", "summary": "Bright shoreline world under a blue-white sun." },
+            { "id": "Vega-c", "name": "Vega Giant", "index": 2, "orbitalAU": 5.4, "radiusEarth": 10.2, "massEarth": 240, "type": "Gas Giant", "summary": "Banded giant with a pale ring." },
+            { "id": "Vega-relay", "name": "Vega Relay", "index": 3, "orbitalAU": 8, "radiusEarth": 0.2, "massEarth": 0.001, "type": "Station", "summary": "Listening post parked in a stable orbit." }
+          ]
+        },
+        {
+          "id": "Orion-Nebula",
+          "name": "Orion Nebula",
+          "coords": [700, 200],
+          "star": { "name": "Trapezium", "class": "O", "luminosityFactor": 200 },
+          "planets": [
+            { "id": "Trapezium-Beacon", "name": "Trapezium Beacon", "index": 1, "orbitalAU": 1, "radiusEarth": 2, "massEarth": 8, "type": "Star", "summary": "Young blazing cluster heart inside the nebula." },
+            { "id": "Nursery-World", "name": "Nursery World", "index": 2, "orbitalAU": 3, "radiusEarth": 1.8, "massEarth": 3, "type": "Terrestrial", "summary": "A world still wrapped in stellar nursery dust." },
+            { "id": "Proplyd-42", "name": "Proplyd Drift", "index": 3, "orbitalAU": 6, "radiusEarth": 0.6, "massEarth": 0.2, "type": "Dwarf", "summary": "A glowing protoplanetary knot you can fly alongside." }
+          ]
+        },
+        {
+          "id": "Andromeda-Gate",
+          "name": "Andromeda Gate",
+          "coords": [820, 140],
+          "star": { "name": "Gate Anchor", "class": "B", "luminosityFactor": 80 },
+          "planets": [
+            { "id": "Gate-Alpha", "name": "Gate Alpha", "index": 1, "orbitalAU": 0.4, "radiusEarth": 0.3, "massEarth": 0.01, "type": "Station", "summary": "The near mouth of a story-book hyperspace gate." },
+            { "id": "Halo-Anchorage", "name": "Halo Anchorage", "index": 2, "orbitalAU": 2.2, "radiusEarth": 1.1, "massEarth": 1.0, "type": "Terrestrial", "summary": "A ringed harbor world where crews wait out jumps." },
+            { "id": "M31-Lookout", "name": "M31 Lookout", "index": 3, "orbitalAU": 12, "radiusEarth": 0.4, "massEarth": 0.05, "type": "Ice Giant", "summary": "A cold overlook aimed at the Andromeda glow." }
+          ]
         }
 
       ]
@@ -279,5 +360,6 @@
 
   <!-- keep the module script for the existing interactive behaviour -->
   <script type="module" src="app.js"></script>
+  <script type="module" src="helm.js"></script>
 </body>
 </html>

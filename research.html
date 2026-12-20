@@ -272,15 +272,15 @@
   <!-- Shared header -->
   <header class="site-header">
     <div class="wrap header-wrap" style="display:flex;justify-content:space-between;align-items:center;">
-      <div class="header-left">
-        <img src="images/StrOpBoard.png" alt="Strategic Operations Board" style="height:44px">
+      <a href="index.html" class="header-home" aria-label="Obsidian Bastion home">
+        <img src="images/StrOpBoard.png" alt="" style="height:44px">
         <div class="header-text" aria-label="Site title">
           <h1 style="margin:0">Obsidian Bastion</h1>
           <h2 style="margin:0;font-weight:400;font-size:13px;color:var(--muted)">Research Lab</h2>
         </div>
-      </div>
+      </a>
       <div class="header-right">
-        <a href="onboardcomputer.html" class="return-command-hub" aria-label="Return to Onboard Computer">← Return</a>
+        <a href="onboardcomputer.html" class="return-command-hub" aria-label="Return to Onboard Computer">← Return to Onboard Computer</a>
       </div>
     </div>
   </header>
@@ -365,8 +365,9 @@
 
         <!-- Archive / Museum -->
         <div id="archivePanel" class="archive-panel">
-          <h4 style="margin-top:18px;color:var(--accent);font-weight:700">Archived Artifacts</h4>
-          <div class="hint" style="margin-bottom:8px">Items archived from research appear here as a museum of finds. Use the red X to remove archived entries.</div>
+          <h4 style="margin-top:18px;color:var(--accent);font-weight:700">Specimen Archive / Museum</h4>
+          <div class="hint" style="margin-bottom:8px">Cool discoveries land here after research. Usable ship parts are sent straight to Parts Inventory instead.</div>
+          <div id="routeNote" class="hint" style="min-height:1.2em;color:var(--accent);font-weight:700"></div>
           <div id="archiveList" class="archive-list">
             <!-- Filled by JS -->
           </div>
@@ -640,7 +641,12 @@
     }
     function saveItems() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        const clean = items.map(i => {
+          const copy = Object.assign({}, i);
+          delete copy.researchTimeoutId;
+          return copy;
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
       } catch (e) {
         console.error('Failed to save items:', e);
       }
@@ -840,7 +846,8 @@
         researchResults: null,
         researchStartedAt: null,
         researchDuration: null,
-        researchTimeoutId: null
+        researchTimeoutId: null,
+        mundane: col.mundane === true
       };
       items.push(newItem);
       saveItems();
@@ -945,7 +952,62 @@
         item.researchTimeoutId = null;
       }
       saveItems();
+      routeResearchOutcome(item);
+    }
+
+    function flashNote(text) {
+      const note = document.getElementById('routeNote');
+      if (!note) return;
+      note.textContent = text;
+    }
+
+    function isUsablePart(item) {
+      if (item.mundane === true) return true;
+      const n = (item.name || '').toLowerCase();
+      if ((item.category || '') === 'Hardware') return true;
+      return ['ore','scrap','circuit','sensor','regolith','dust','plate','hull','filter','antenna','metal','board','coolant'].some(w => n.includes(w));
+    }
+
+    function routeResearchOutcome(item) {
+      const idx = items.findIndex(i => i.id === item.id);
+      if (idx === -1) return;
+      if (isUsablePart(item)) {
+        addToPartsInventory(item.name);
+        items.splice(idx, 1);
+        saveItems();
+        render();
+        flashNote(item.name + ' cleared for ship use and stored in Parts Inventory.');
+        return;
+      }
+      archive.push({
+        id: item.id,
+        name: item.name,
+        category: item.category,
+        description: item.description,
+        report: item.report,
+        researchResults: item.researchResults,
+        archivedAt: Date.now()
+      });
+      saveArchiveItems();
+      items.splice(idx, 1);
+      saveItems();
       render();
+      renderArchive();
+      flashNote(item.name + ' added to the Specimen Archive.');
+    }
+
+    function resumeResearchTimers() {
+      const now = Date.now();
+      items.slice().forEach(item => {
+        if (item.status !== 'in-progress') return;
+        if (!item.researchStartedAt || !item.researchDuration) {
+          item.researchStartedAt = now - 1000;
+          item.researchDuration = 1000;
+        }
+        const left = item.researchDuration - (now - item.researchStartedAt);
+        if (left <= 0) completeResearch(item.id);
+        else item.researchTimeoutId = setTimeout(() => completeResearch(item.id), left);
+      });
     }
 
     // Archive artifact (confirm before moving)
@@ -1320,6 +1382,7 @@
     // On load: infer categories for existing unknown items, render everything
     (function init() {
       inferUnknownCategoriesOnLoad();
+      resumeResearchTimers();
       renderCollected();
       render();
       renderArchive();

@@ -6,43 +6,36 @@
   <title>Drone Control — Obsidian Bastion</title>
   <link rel="stylesheet" href="app.css">
   <style>
-    /* Page-specific small layout helpers */
     .wrap { max-width:1200px; margin:24px auto; padding:0 18px; }
     .controls-row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
     .hint { color:var(--muted); font-size:0.95rem; }
-    /* Wider left/right columns and larger center (makes the center "screen" bigger) */
     .grid { display:grid; grid-template-columns: 320px 1fr 320px; gap:16px; margin-top:16px; }
-    .panel-card { background:var(--panel-bg, #071019); padding:14px; border-radius:8px; color:var(--text, #e6eef6); }
-    .drone-list .tile { display:flex; justify-content:space-between; align-items:center; padding:10px; margin-bottom:8px; background:rgba(255,255,255,0.02); border-radius:6px; }
-    .tile .meta { font-size:0.9rem; color:var(--muted); }
-    /* map styles: remove fixed height to let JS manage a larger, responsive height */
-    #mapCanvas { width:100%; height:64vh; background:linear-gradient(180deg,#061018, #07131a); border-radius:8px; display:block; touch-action:none; }
-    .telemetry dl { display:grid; grid-template-columns: 1fr 1fr; gap:6px 18px; }
+    .panel-card { background:#071019; padding:14px; border-radius:8px; color:var(--text); }
+    .drone-list .tile { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px; margin-bottom:8px; background:rgba(255,255,255,0.02); border-radius:6px; border:1px solid transparent; }
+    .drone-list .tile.is-selected { border-color: rgba(79,209,197,0.55); background: rgba(79,209,197,0.06); }
+    .tile .meta { font-size:0.85rem; color:var(--muted); }
+    .pip { width:10px; height:10px; border-radius:50%; flex:0 0 10px; box-shadow:0 0 8px currentColor; }
+    #mapCanvas { width:100%; height:64vh; background:linear-gradient(180deg,#061018,#07131a); border-radius:8px; display:block; touch-action:none; }
     .log { max-height:220px; overflow:auto; font-family:monospace; font-size:12px; background:rgba(0,0,0,0.12); padding:8px; border-radius:6px; color:var(--muted); white-space:pre-wrap; }
     .btn.small { padding:6px 8px; font-size:13px; }
-    #joystick { position:fixed; right:18px; bottom:18px; width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,0.02); display:flex; align-items:center; justify-content:center; z-index:1200; }
-    #knob { width:42px; height:42px; border-radius:50%; background:rgba(255,255,255,0.06); transition:transform 0.02s linear; }
-    .camera-box { background:#000; height:140px; border-radius:6px; overflow:hidden; display:flex; align-items:center; justify-content:center; color:#999; }
+    a.btn { text-decoration:none; display:inline-flex; align-items:center; }
+    .camera-box { background:#000; height:150px; border-radius:6px; overflow:hidden; }
     .badge { background:rgba(255,255,255,0.03); padding:6px 8px; border-radius:8px; font-weight:600; }
-    .quest { display:flex; gap:8px; align-items:center; margin:6px 0; }
-    @media (max-width: 980px) {
-      .grid { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <!-- Shared header (copy from other pages) -->
   <header class="site-header">
-    <div class="wrap header-wrap" style="display:flex;justify-content:space-between;align-items:center;">
-      <div class="header-left">
-        <img src="images/StrOpBoard.png" alt="Strategic Operations Board" style="height:44px">
-        <div class="header-text" aria-label="Site title">
+    <div class="wrap header-wrap" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <a href="index.html" class="header-home" aria-label="Obsidian Bastion home">
+        <img src="images/StrOpBoard.png" alt="" style="height:44px">
+        <div class="header-text">
           <h1 style="margin:0">Obsidian Bastion</h1>
           <h2 style="margin:0;font-weight:400;font-size:13px;color:var(--muted)">Drone Control</h2>
         </div>
-      </div>
+      </a>
       <div class="header-right">
-        <a href="onboardcomputer.html" class="return-command-hub" aria-label="Return to Onboard Computer">← Return</a>
+        <a href="onboardcomputer.html" class="return-command-hub" aria-label="Return to Onboard Computer">← Return to Onboard Computer</a>
       </div>
     </div>
   </header>
@@ -51,56 +44,47 @@
     <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
       <div>
         <h1>Launch Bay — Drone Deck</h1>
-        <div class="hint">Captain! Deploy scouts to discover points of interest, explorers to scan them, and collectors to retrieve items. Click a drone on the map to select it. Space = land, R = recall.</div>
+        <div class="hint">Captain! Launch a Scout to discover points of interest, an Explorer to scan them, and a Collector to bring confirmed finds home. Defenders chase red hostiles. Open View for the live camera.</div>
       </div>
-      <div class="controls">
-        <div class="controls-row">
-          <div class="badge" id="shipBadge" title="Ship">Obsidian Cruiser</div>
-          <label style="display:flex;align-items:center;gap:8px"><input id="autoPilot" type="checkbox"> Auto-Launch</label>
-        </div>
+      <div class="controls-row">
+        <div class="badge" id="shipBadge" title="Current sector">Uncharted sector</div>
+        <label style="display:flex;align-items:center;gap:8px"><input id="autoPilot" type="checkbox"> Auto-Launch</label>
+        <a class="btn" href="research.html">Research Lab</a>
       </div>
     </div>
 
-    <div class="grid" role="main" aria-label="Drone control grid">
-      <!-- Left: Drone list & quick spawn -->
+    <div class="grid" role="main">
       <aside class="panel-card drone-list" aria-label="Drone list">
         <h3 style="margin:0 0 10px 0">Fleet</h3>
         <div id="droneList" aria-live="polite"></div>
-
         <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)">
-
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <label class="hint" style="margin-right:6px">New Drone Type</label>
-          <select id="newDroneType" style="padding:6px 8px;border-radius:6px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);">
+          <label class="hint">New Drone Type</label>
+          <select id="newDroneType">
             <option value="explorer">Explorer</option>
             <option value="defender">Defender</option>
             <option value="scout">Scout</option>
             <option value="collector">Collector</option>
           </select>
-          <input id="customDroneNumber" type="number" min="1" placeholder="count" style="width:80px;padding:6px 8px;border-radius:6px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);">
-          <button id="btnNewDrone" class="btn small">Create Drone</button>
-          <button id="btnSpawnWave" class="btn small">Spawn Wave</button>
+          <input id="customDroneNumber" type="number" min="1" placeholder="count" style="width:80px;padding:6px 8px;border-radius:6px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);color:inherit">
+          <button id="btnNewDrone" class="btn small" type="button">Create Drone</button>
+          <button id="btnSpawnWave" class="btn small" type="button">Spawn Wave</button>
         </div>
       </aside>
 
-      <!-- Center: Map / Tactical display -->
       <section class="panel-card" aria-label="Tactical map">
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-          <h3 style="margin:0 0 10px 0;flex:0 0 auto">Tactical Map</h3>
-          <div style="display:flex;gap:8px;align-items:center">
-            <button id="btnToggleTrails" class="btn small">Toggle Trails</button>
-          </div>
+          <h3 style="margin:0">Tactical Map</h3>
+          <button id="btnToggleTrails" class="btn small" type="button">Toggle Trails</button>
         </div>
-
         <canvas id="mapCanvas" width="1000" height="720" role="application" aria-label="Drone positions and paths"></canvas>
         <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <div class="small" id="statusPrompt" style="color:var(--accent);font-weight:600;">Awaiting orders...</div>
-          <div class="small" id="mapHint" style="margin-left:auto">Click a drone to view it. Hold Shift+Click to add a global waypoint for all drones.</div>
+          <div class="small" id="mapHint" style="margin-left:auto">Click a drone or View to watch it. Shift-click the map to send the selected drone.</div>
         </div>
       </section>
 
-      <!-- Right: Telemetry, camera & logs -->
-      <aside class="panel-card telemetry" aria-label="Telemetry and logs">
+      <aside class="panel-card" aria-label="Telemetry and logs">
         <h3 style="margin:0 0 10px 0">Telemetry</h3>
         <div id="selectedDroneName" style="font-weight:700">—</div>
         <dl style="margin-top:8px">
@@ -109,56 +93,39 @@
           <div style="display:flex;justify-content:space-between"><div class="meta">Battery</div><div id="sel_batt" class="meta">—</div></div>
           <div style="display:flex;justify-content:space-between"><div class="meta">Altitude</div><div id="sel_alt" class="meta">—</div></div>
           <div style="display:flex;justify-content:space-between"><div class="meta">Speed</div><div id="sel_spd" class="meta">—</div></div>
+          <div style="display:flex;justify-content:space-between"><div class="meta">Cargo</div><div id="sel_cargo" class="meta">—</div></div>
         </dl>
-
-        <hr style="margin:10px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)">
-
-        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
-          <button id="btnCmdReturn" class="btn small">Recall</button>
-          <button id="btnRecallAll" class="btn small">Recall All</button>
+        <div style="display:flex;gap:8px;align-items:center;margin:10px 0">
+          <button id="btnCmdReturn" class="btn small" type="button">Recall</button>
+          <button id="btnRecallAll" class="btn small" type="button">Recall All</button>
         </div>
-
         <div style="margin-bottom:8px">
           <div class="small">Camera</div>
-          <div class="camera-box" id="cameraBox"><canvas id="camCanvas" width="280" height="140" style="width:100%;height:100%"></canvas></div>
+          <div class="camera-box"><canvas id="camCanvas" width="320" height="150" style="width:100%;height:100%"></canvas></div>
         </div>
-
         <div class="small" style="margin-bottom:6px">Activity Log</div>
         <div id="log" class="log" aria-live="polite">No activity</div>
       </aside>
     </div>
   </div>
 
-  <div id="joystick" title="Joystick (touch/mouse)">
-    <div id="knob"></div>
-  </div>
-
   <footer style="text-align:center;color:var(--muted);padding:24px 0 40px;border-top:1px solid rgba(255,255,255,0.03);margin-top:18px;font-style:italic;">
-    <div style="margin-bottom:12px">
-      <a href="index.html" style="color:var(--accent);text-decoration:none;font-weight:600">Vessel Profile</a>
-    </div>
+    <div style="margin-bottom:12px"><a href="index.html" style="color:var(--accent);text-decoration:none;font-weight:600">Vessel Profile</a></div>
     &copy; 2026 - Turning Imagination Into Galactic Frontiers.
   </footer>
 
   <script>
   (function(){
-    /* Defender behavior update:
-       - Defenders now patrol continuously when launched (patrol waypoints generated around the ship).
-       - Defender only recalls when battery is critically low, manually aborted, or explicitly recalled.
-       - Safety auto-recall (when no waypoints) is exempt for defenders so they keep patrolling.
-    */
-
-    // Elements
     const el = {
       droneList: document.getElementById('droneList'),
       mapCanvas: document.getElementById('mapCanvas'),
-      selectedName: document.getElementById('selectedDroneName'),
       selectedDroneName: document.getElementById('selectedDroneName'),
       sel_type: document.getElementById('sel_type'),
       sel_status: document.getElementById('sel_status'),
       sel_batt: document.getElementById('sel_batt'),
       sel_alt: document.getElementById('sel_alt'),
       sel_spd: document.getElementById('sel_spd'),
+      sel_cargo: document.getElementById('sel_cargo'),
       log: document.getElementById('log'),
       btnNewDrone: document.getElementById('btnNewDrone'),
       btnSpawnWave: document.getElementById('btnSpawnWave'),
@@ -169,627 +136,844 @@
       customDroneNumber: document.getElementById('customDroneNumber'),
       autoPilot: document.getElementById('autoPilot'),
       camCanvas: document.getElementById('camCanvas'),
-      joystick: document.getElementById('joystick'),
-      knob: document.getElementById('knob'),
-      statusPrompt: document.getElementById('statusPrompt')
+      statusPrompt: document.getElementById('statusPrompt'),
+      shipBadge: document.getElementById('shipBadge')
     };
-
     const ctx = el.mapCanvas.getContext('2d');
+    const camCtx = el.camCanvas.getContext('2d');
+    const shipImg = new Image();
+    shipImg.src = 'images/ob-ship.png';
 
-    // Constants & battery tuning
-    const COLLECT_TIMEOUT_MS = 120000; // 2 minutes
-    const RING_BASE_OPACITY = 0.08;
-    const RING_MIN_OPACITY = 0.01;
     const STORAGE_KEY_COLLECTED = 'drones:collected:v1';
+    const SPEED = { scout: 108, explorer: 90, collector: 76, defender: 120 };
+    const FLYING_DRAIN = 0.28, IDLE_DRAIN = 0.02, RECHARGE = 1.6;
+    const MIN_LAUNCH = 30, AUTO_RETURN = 15;
 
-    // Battery rates (percent per second)
-    const FLYING_DRAIN_PER_SEC = 0.3;     // 0.3% per second
-    const IDLE_DRAIN_PER_SEC = 0.02;
-    const RECHARGE_PER_SEC = 1.5;
-    const MIN_LAUNCH_BATTERY = 30;
-    const AUTO_RETURN_THRESHOLD = 15;
-
-    // POI suppression window (ms)
-    let suppressPOIUntil = 0;
-
-    // Periodic list refresh interval (ms)
-    const LIST_REFRESH_MS = 500;
-    let lastListUpdate = 0;
-
-    // Simulation state
-    let drones = []; // {id,name,type,x,y,vx,vy,alt,battery,status,waypoints,followers,...}
-    let selected = null;
-    let showPaths = true;
+    let drones = [];
+    let selectedId = null;
     let trailsEnabled = true;
     let trails = {};
     let intruders = [];
-    let pointsOfInterest = []; // {id,x,y,type,scanned,name,items,discoveredBy,examined}
+    let pointsOfInterest = [];
+    let lasers = [];
     let collectedItems = loadCollectedItems();
-    let mapSize = { w: el.mapCanvas.clientWidth, h: el.mapCanvas.clientHeight };
+    let mapSize = { w: 800, h: 520 };
+    let lastFrame = performance.now();
+    let lastFleetPaint = 0;
 
-    function generateId(){ return 'd-'+Math.random().toString(36).slice(2,9); }
-    function now(){ return Date.now(); }
+    function generateId(){ return 'd-' + Math.random().toString(36).slice(2, 9); }
+    function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+    function selected(){ return drones.find(d => d.id === selectedId) || null; }
 
-    // Helper to get primary drone of a specific type
-    function getPrimaryDrone(type) {
-      return drones.find(d => d.type === type && d.isPrimary);
-    }
-
-    // Logging
-    function log(msg, sourceType){
-      if(sourceType === 'defender' || sourceType === 'intruder') return;
-      const ts = new Date().toLocaleTimeString();
-      const line = `[${ts}] ${msg}`;
+    function log(msg){
+      const line = '[' + new Date().toLocaleTimeString() + '] ' + msg;
       const cur = el.log.textContent.trim();
       el.log.textContent = (cur === 'No activity' ? '' : cur + '\n') + line;
       el.log.scrollTop = el.log.scrollHeight;
-      console.log(line);
+    }
+    function prompt(msg){ if (el.statusPrompt) el.statusPrompt.textContent = msg; }
+
+    function readSector(){
+      try {
+        const loc = JSON.parse(localStorage.getItem('nav:loc:v1') || 'null');
+        if (!loc || !loc.system) return 'Uncharted sector';
+        const sys = loc.systemName || loc.system;
+        const body = loc.name || loc.planet || '';
+        return body ? (sys + ' — ' + body) : sys;
+      } catch (e) { return 'Uncharted sector'; }
+    }
+    function refreshSector(){ el.shipBadge.textContent = readSector(); }
+    refreshSector();
+    document.addEventListener('visibilitychange', refreshSector);
+
+    function loadCollectedItems(){
+      try { const raw = localStorage.getItem(STORAGE_KEY_COLLECTED); return raw ? JSON.parse(raw) : []; }
+      catch (e) { return []; }
+    }
+    function saveCollectedItems(){
+      try { localStorage.setItem(STORAGE_KEY_COLLECTED, JSON.stringify(collectedItems)); }
+      catch (e) { console.error('Failed to save collected items', e); }
     }
 
-    function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
-    function lerp(a,b,t){ return a + (b-a)*t; }
-    function updateStatusPrompt(msg){ if(el.statusPrompt) el.statusPrompt.textContent = msg; }
+    function baySlot(i){
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      return {
+        x: mapSize.w / 2 - 78 + col * 52,
+        y: mapSize.h / 2 + 48 + row * 30
+      };
+    }
+    function layoutBay(){
+      drones.forEach((d, i) => {
+        const s = baySlot(i);
+        d.homeX = s.x; d.homeY = s.y;
+        if (d.status === 'idle') { d.x = s.x; d.y = s.y; }
+      });
+    }
 
-    function displayStatusFor(d){
-      if(!d) return '—';
-      if(d.status === 'idle' && d.battery < 100 && d.battery > 0) return 'charging';
-      if(d.status === 'dead') return 'dead';
+    function displayStatus(d){
+      if (!d) return '—';
+      if (d.status === 'dead') return 'dead';
+      if ((d.cargo || []).length && (d.status === 'flying' || d.status === 'returning')) return 'hauling';
+      if (d.status === 'idle' && d.battery < 100) return 'charging';
       return d.status;
     }
+    function pipColor(d){
+      const s = displayStatus(d);
+      if (s === 'dead') return '#ff6b6b';
+      if (s === 'hauling') return '#d47aff';
+      if (s === 'returning' || s === 'landing') return '#ffb482';
+      if (s === 'flying') return '#7ef0df';
+      return '#4fd1c5';
+    }
 
-    function updateSelectedTelemetry(){
-      if(!selected) return;
-      const d = drones.find(x => x.id === selected.id);
-      if(!d) { selectDrone(null); return; }
-      el.selectedDroneName.textContent = `${d.name} — ${d.id}`;
+    function syncFleet(){
+      const ids = new Set(drones.map(d => d.id));
+      Array.from(el.droneList.children).forEach(node => {
+        if (!ids.has(node.dataset.id)) node.remove();
+      });
+      drones.forEach(d => {
+        let tile = el.droneList.querySelector('.tile[data-id="' + d.id + '"]');
+        if (!tile) {
+          tile = document.createElement('div');
+          tile.className = 'tile';
+          tile.dataset.id = d.id;
+          tile.innerHTML =
+            '<span class="pip" data-role="pip"></span>' +
+            '<div style="flex:1;min-width:0"><div data-role="name" style="font-weight:700"></div><div class="meta" data-role="meta"></div></div>' +
+            '<div style="display:flex;gap:6px;align-items:center">' +
+            '<button data-action="select" data-id="' + d.id + '" class="btn small" type="button">View</button>' +
+            '<button data-action="launch" data-id="' + d.id + '" class="btn small" type="button">Launch</button>' +
+            '<button data-action="abort" data-id="' + d.id + '" class="btn small" type="button">Abort</button>' +
+            '</div>';
+          el.droneList.appendChild(tile);
+        }
+        const meta = d.type + ' • ' + displayStatus(d) + ' • ' + Math.round(d.battery) + '%' + ((d.cargo && d.cargo.length) ? ' • haul ' + d.cargo.length : '');
+        const metaEl = tile.querySelector('[data-role="meta"]');
+        const nameEl = tile.querySelector('[data-role="name"]');
+        if (nameEl.textContent !== d.name) nameEl.textContent = d.name;
+        if (metaEl.textContent !== meta) metaEl.textContent = meta;
+        tile.querySelector('[data-role="pip"]').style.background = pipColor(d);
+        tile.classList.toggle('is-selected', d.id === selectedId);
+      });
+    }
+
+    function updateTelemetry(){
+      const d = selected();
+      if (!d) {
+        el.selectedDroneName.textContent = '—';
+        ['sel_type','sel_status','sel_batt','sel_alt','sel_spd','sel_cargo'].forEach(k => { el[k].textContent = '—'; });
+        return;
+      }
+      el.selectedDroneName.textContent = d.name;
       el.sel_type.textContent = d.type;
-      el.sel_status.textContent = displayStatusFor(d);
+      el.sel_status.textContent = displayStatus(d);
       el.sel_batt.textContent = Math.round(d.battery) + '%';
       el.sel_alt.textContent = Math.round(d.alt) + ' m';
-      el.sel_spd.textContent = (Math.hypot(d.vx, d.vy)).toFixed(1) + ' m/s';
+      el.sel_spd.textContent = Math.hypot(d.vx, d.vy).toFixed(0) + ' px/s';
+      el.sel_cargo.textContent = (d.cargo && d.cargo.length) ? (d.cargo.length + ' item' + (d.cargo.length === 1 ? '' : 's')) : 'empty';
     }
 
-    // Storage helpers
-    function loadCollectedItems(){ try { const raw = localStorage.getItem(STORAGE_KEY_COLLECTED); return raw ? JSON.parse(raw) : []; } catch(e){ return []; } }
-    function saveCollectedItems(){ try { localStorage.setItem(STORAGE_KEY_COLLECTED, JSON.stringify(collectedItems)); } catch(e){ console.error('Failed to save collected items:', e); } }
-
-    // ----- Defensive no-op implementations for inventory/research helpers -----
-    // These used to be missing and caused a ReferenceError during collection.
-    function addToResearch(name, note){
-      try {
-        window._research = window._research || [];
-        window._research.push({ name, note, timestamp: Date.now() });
-        log(`Research logged: ${name}`);
-      } catch(e){
-        console.warn('addToResearch failed', e);
-      }
-    }
-    function addToPartsInventory(name){
-      try {
-        window._partsInventory = window._partsInventory || {};
-        window._partsInventory[name] = (window._partsInventory[name] || 0) + 1;
-        log(`Added to parts inventory: ${name}`);
-      } catch(e){
-        console.warn('addToPartsInventory failed', e);
-      }
-    }
-    // -----------------------------------------------------------------------
-
-    // POI/item generators
-    function generatePOI(){
-      const types = ['asteroid', 'moon fragment', 'planet debris', 'space junk', 'derelict probe', 'crystal formation'];
+    function generatePOI(x, y){
+      const types = ['asteroid','crystal formation','wreckage','anomaly','moon fragment','derelict probe'];
       const type = types[Math.floor(Math.random() * types.length)];
-      const x = Math.random() * (mapSize.w - 80) + 40;
-      const y = Math.random() * (mapSize.h - 80) + 40;
-      return { id: 'poi-' + generateId(), x, y, type, scanned: false, name: null, items: null, discoveredBy: null, examined: false };
-    }
-    function generateItems(poiType){
-      const itemPool = {
-        'asteroid': [ { name:'Rare Mineral Sample', mundane:false }, { name:'Iron Ore', mundane:true }, { name:'Crystalline Fragment', mundane:false } ],
-        'moon fragment': [ { name:'Ancient Alloy Shard', mundane:false }, { name:'Regolith', mundane:true } ],
-        'planet debris': [ { name:'Biogenic Residue', mundane:false }, { name:'Scrap Metal', mundane:true } ],
-        'space junk': [ { name:'Circuit Board', mundane:true }, { name:'Damaged Sensor', mundane:true } ],
-        'derelict probe': [ { name:'Probe Core', mundane:false }, { name:'Telemetry Cache', mundane:false } ],
-        'crystal formation': [ { name:'Luminar Crystal', mundane:false }, { name:'Crystal Dust', mundane:true } ]
+      return {
+        id: 'poi-' + generateId(),
+        x: clamp(x, 36, mapSize.w - 36),
+        y: clamp(y, 36, mapSize.h - 36),
+        type, scanned: false, items: null, spin: Math.random() * Math.PI * 2
       };
-      const pool = itemPool[poiType] || itemPool['space junk'];
-      const numItems = 1 + Math.floor(Math.random() * 2);
+    }
+    function generateItems(type){
+      const pools = {
+        asteroid: [ { name:'Iron Ore', mundane:true }, { name:'Rare Mineral Sample', mundane:false } ],
+        'crystal formation': [ { name:'Luminar Crystal', mundane:false }, { name:'Crystal Dust', mundane:true } ],
+        wreckage: [ { name:'Scrap Metal', mundane:true }, { name:'Damaged Sensor', mundane:true } ],
+        anomaly: [ { name:'Anomalous Residue', mundane:false }, { name:'Telemetry Cache', mundane:false } ],
+        'moon fragment': [ { name:'Regolith', mundane:true }, { name:'Ancient Alloy Shard', mundane:false } ],
+        'derelict probe': [ { name:'Probe Core', mundane:false }, { name:'Circuit Board', mundane:true } ]
+      };
+      const pool = pools[type] || pools.wreckage;
+      const n = 1 + Math.floor(Math.random() * 2);
       const items = [];
-      for(let i=0;i<numItems;i++) items.push({ ...pool[Math.floor(Math.random()*pool.length)] });
+      for (let i = 0; i < n; i++) items.push(Object.assign({}, pool[Math.floor(Math.random() * pool.length)]));
       return items;
     }
 
-    // Canvas resize
     function resizeMapCanvas(){
       const DPR = window.devicePixelRatio || 1;
-      const cw = el.mapCanvas.clientWidth;
-      const ch = el.mapCanvas.clientHeight;
+      const cw = el.mapCanvas.clientWidth || 640;
+      const ch = el.mapCanvas.clientHeight || 420;
       el.mapCanvas.width = Math.max(320, Math.round(cw * DPR));
       el.mapCanvas.height = Math.max(240, Math.round(ch * DPR));
-      ctx.setTransform(DPR,0,0,DPR,0,0);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       mapSize.w = cw; mapSize.h = ch;
-      drones.forEach(d => { d.x = clamp(d.x,6,mapSize.w-6); d.y = clamp(d.y,6,mapSize.h-6); });
+      const camW = el.camCanvas.clientWidth || 320;
+      const camH = el.camCanvas.clientHeight || 150;
+      el.camCanvas.width = Math.round(camW * DPR);
+      el.camCanvas.height = Math.round(camH * DPR);
+      camCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      layoutBay();
     }
     window.addEventListener('resize', resizeMapCanvas);
 
-    // Add drone
-    function addDrone(name, type, opts = {}){
-      if(!mapSize.w || !mapSize.h) resizeMapCanvas();
-      if(!name){
-        const primary = getPrimaryDrone(type);
-        if(primary){ primary.followers = (primary.followers||0) + 1; log(`Added follower to ${primary.name} (now ${primary.followers} followers)`); renderList(); return primary; }
-      }
-      const d = { id: generateId(), name: name || (type.charAt(0).toUpperCase()+type.slice(1)+'-01'), type: type||'explorer', isPrimary:true, followers:0,
-        x: opts.x!=null?opts.x:(mapSize.w/2 + (Math.random()-0.5)*300), y: opts.y!=null?opts.y:(mapSize.h/2 + (Math.random()-0.5)*200),
-        vx:0, vy:0, targetVx:0, targetVy:0, alt: Math.floor(10+Math.random()*90), battery:60 + Math.floor(Math.random()*35),
-        status:'idle', waypoints:[], lastUpdate: now(), taskCompleted:false, lastDiscoveryTime:0 };
-      drones.push(d); trails[d.id]=[]; log(`Created ${d.name} (${d.type})`); renderList();
-      if(el.autoPilot.checked && opts.autoLaunch) launchDrone(d.id);
+    function addDrone(name, type, opts){
+      opts = opts || {};
+      const i = drones.length;
+      const slot = baySlot(i);
+      const d = {
+        id: generateId(),
+        name: name || (type + '-' + (i + 1)),
+        type: type || 'explorer',
+        x: opts.x != null ? opts.x : slot.x,
+        y: opts.y != null ? opts.y : slot.y,
+        homeX: slot.x, homeY: slot.y,
+        vx: 0, vy: 0, targetVx: 0, targetVy: 0,
+        heading: -Math.PI / 2,
+        alt: 40 + Math.floor(Math.random() * 40),
+        battery: 70 + Math.floor(Math.random() * 25),
+        status: 'idle',
+        waypoints: [],
+        cargo: [],
+        taskCompleted: false,
+        poisDiscovered: 0,
+        targetPOIs: 0,
+        lastShot: 0
+      };
+      drones.push(d);
+      trails[d.id] = [];
+      log('Created ' + d.name + ' (' + d.type + ')');
+      syncFleet();
+      if (el.autoPilot.checked && opts.autoLaunch) launchDrone(d.id);
       return d;
     }
 
-    // UI list rendering
-    function renderList(){
-      el.droneList.innerHTML = '';
-      drones.forEach(d => {
-        const tile = document.createElement('div'); tile.className='tile';
-        const followerText = d.followers>0?` (${d.followers})`:'';
-        const dispStatus = displayStatusFor(d);
-        tile.innerHTML = `<div><div style="font-weight:700">${d.name}${followerText}</div><div class="meta">${d.type} • ${dispStatus} • ${Math.round(d.battery)}%</div></div><div style="display:flex;gap:6px;align-items:center"><button data-action="select" data-id="${d.id}" class="btn small">View</button><button data-action="launch" data-id="${d.id}" class="btn small">Launch</button><button data-action="abort" data-id="${d.id}" class="btn small">Abort</button></div>`;
-        el.droneList.appendChild(tile);
-      });
+    function steerTo(d, x, y, speed){
+      const dx = x - d.x, dy = y - d.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      d.targetVx = (dx / dist) * speed;
+      d.targetVy = (dy / dist) * speed;
+      return dist;
     }
 
-    function selectDrone(id){
-      selected = drones.find(x=>x.id===id) || null;
-      if(selected) updateSelectedTelemetry();
-      else { if(el.selectedName) el.selectedName.textContent='—'; if(el.selectedDroneName) el.selectedDroneName.textContent='—'; el.sel_type.textContent='—'; el.sel_status.textContent='—'; el.sel_batt.textContent='—'; el.sel_alt.textContent='—'; el.sel_spd.textContent='—'; }
-      renderMap();
+    function canLaunch(d){
+      if (d.battery < MIN_LAUNCH) { log(d.name + ' needs a charge before launch (' + Math.round(d.battery) + '%).'); return false; }
+      if (d.status === 'dead') { log(d.name + ' is dark. Abort to begin recharge.'); return false; }
+      return true;
     }
-
-    // Commands
-    function canLaunch(d){ if(d.battery < MIN_LAUNCH_BATTERY){ log(`${d.name} has insufficient battery to launch (${Math.round(d.battery)}%).`); return false; } return true; }
 
     function launchDrone(id){
-      const d = drones.find(x=>x.id===id); if(!d) return;
-      if(!canLaunch(d)) return;
-      d.status='flying'; d.alt = Math.max(d.alt,30); d.taskCompleted=false; d.lastDiscoveryTime=now(); d.launchTime=now();
-
-      const speedBase = d.type==='scout'?2.2:(d.type==='defender'?1.2:(d.type==='explorer'?1.4:1.0));
-      d.targetVx = (Math.random()-0.5)*speedBase; d.targetVy = (Math.random()-0.5)*speedBase;
-
-      // Scouts
-      if(d.type==='scout'){
-        d.waypoints=[]; d.poisDiscovered=0; d.targetPOIs = 1 + Math.floor(Math.random()*5);
-        const numWaypoints = 8 + Math.floor(Math.random()*5);
-        for(let i=0;i<numWaypoints;i++){ const angle=Math.random()*Math.PI*2; const distance=100 + Math.random()*200; const wx=clamp(d.x+Math.cos(angle)*distance,40,mapSize.w-40); const wy=clamp(d.y+Math.sin(angle)*distance,40,mapSize.h-40); d.waypoints.push({x:wx,y:wy,id:generateId()}); }
-        if(d.waypoints.length){ const wp=d.waypoints[0]; const dx=wp.x-d.x, dy=wp.y-d.y, dist=Math.hypot(dx,dy)||1; const desiredV=1.6+(Math.random()*0.4); d.targetVx=(dx/dist)*desiredV; d.targetVy=(dy/dist)*desiredV; }
-      }
-
-      // Explorer
-      else if(d.type==='explorer'){
-        const unscanned = pointsOfInterest.filter(p=>!p.scanned && !p.examined);
-        if(unscanned.length>0){
-          d.waypoints = [];
-          unscanned.sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y));
-          const pick=Math.min(4,unscanned.length);
-          for(let i=0;i<pick;i++) d.waypoints.push({ x: unscanned[i].x, y: unscanned[i].y, id: generateId() });
-        } else {
-          d.waypoints=[]; const numWaypoints=4+Math.floor(Math.random()*4);
-          for(let i=0;i<numWaypoints;i++){ const angle=Math.random()*Math.PI*2; const distance=80+Math.random()*260; const wx=clamp(d.x+Math.cos(angle)*distance,40,mapSize.w-40); const wy=clamp(d.y+Math.sin(angle)*distance,40,mapSize.h-40); d.waypoints.push({x:wx,y:wy,id:generateId()}); }
-        }
-        if(d.waypoints && d.waypoints.length){ const wp=d.waypoints[0]; const dx=wp.x-d.x, dy=wp.y-d.y, dist=Math.hypot(dx,dy)||1; const desiredV=1.4+(Math.random()*0.4); d.targetVx=(dx/dist)*desiredV; d.targetVy=(dy/dist)*desiredV; }
-      }
-
-      // Collector: queue up nearest collectable POIs
-      else if(d.type==='collector'){
-        const ready = pointsOfInterest.filter(p=>p.scanned && p.items && p.items.length>0);
-        if(ready.length>0){
-          ready.sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y));
-          const pick = Math.min(6, ready.length);
-          d.waypoints = [];
-          for(let i=0;i<pick;i++) d.waypoints.push({ x: ready[i].x, y: ready[i].y, poiId: ready[i].id, id: generateId() });
-          const target = d.waypoints[0]; const dx = target.x - d.x, dy = target.y - d.y, dist = Math.hypot(dx,dy)||1; const desiredV = 1.1 + (Math.random()*0.4);
-          d.targetVx = (dx/dist)*desiredV; d.targetVy = (dy/dist)*desiredV;
-        } else {
-          d.waypoints=[]; const numWaypoints=2+Math.floor(Math.random()*3);
-          for(let i=0;i<numWaypoints;i++){ const wx=Math.random()*(mapSize.w-80)+40; const wy=Math.random()*(mapSize.h-80)+40; d.waypoints.push({x:wx,y:wy,id:generateId()}); }
-          const wp=d.waypoints[0]; const dx=wp.x-d.x, dy=wp.y-d.y, dist=Math.hypot(dx,dy)||1; const desiredV=1.0+(Math.random()*0.6);
-          d.targetVx=(dx/dist)*desiredV; d.targetVy=(dy/dist)*desiredV;
-        }
-      }
-
-      // Defender: set up continuous patrol around ship center
-      else if(d.type==='defender'){
-        const centerX = mapSize.w/2, centerY = mapSize.h/2;
-        const r = Math.min(mapSize.w, mapSize.h) * 0.22;
-        const num = 8;
-        const start = Math.random() * Math.PI * 2;
-        const delta = (Math.PI * 2) / num;
+      const d = drones.find(x => x.id === id);
+      if (!d || !canLaunch(d)) return;
+      d.status = 'flying';
+      d.alt = Math.max(d.alt, 40);
+      d.taskCompleted = false;
+      d.holding = false;
+      const speed = SPEED[d.type] || 80;
+      if (d.type === 'scout') {
         d.waypoints = [];
-        for(let i=0;i<num;i++){
-          const ang = start + i * delta;
-          const wx = clamp(centerX + Math.cos(ang) * r, 40, mapSize.w-40);
-          const wy = clamp(centerY + Math.sin(ang) * r, 40, mapSize.h-40);
-          d.waypoints.push({ x: wx, y: wy, id: generateId() });
+        d.poisDiscovered = 0;
+        d.targetPOIs = 2 + Math.floor(Math.random() * 3);
+        const n = 8 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) {
+          const ang = (i / n) * Math.PI * 2 + Math.random() * 0.4;
+          const dist = 90 + (i % 3) * 70 + Math.random() * 40;
+          d.waypoints.push({ x: clamp(mapSize.w / 2 + Math.cos(ang) * dist, 40, mapSize.w - 40), y: clamp(mapSize.h / 2 + Math.sin(ang) * dist * 0.75, 40, mapSize.h - 40), id: generateId() });
         }
-        d._patrol = { nextAngle: start + num*delta, delta: delta, radius: r, centerX, centerY };
-        if(d.waypoints.length){
-          const wp = d.waypoints[0];
-          const dx = wp.x - d.x, dy = wp.y - d.y, dist = Math.hypot(dx,dy)||1;
-          const desiredV = 1.2 + (Math.random()*0.3);
-          d.targetVx = (dx/dist)*desiredV; d.targetVy = (dy/dist)*desiredV;
-        }
-        d.taskCompleted = false;
+      } else if (d.type === 'explorer') {
+        queueExplorer(d);
+      } else if (d.type === 'collector') {
+        queueCollector(d);
+      } else if (d.type === 'defender') {
+        setupPatrol(d);
       }
+      if (d.waypoints.length) steerTo(d, d.waypoints[0].x, d.waypoints[0].y, speed);
+      else { d.targetVx = (Math.random() - 0.5) * speed; d.targetVy = (Math.random() - 0.5) * speed; }
+      d.vx = d.targetVx; d.vy = d.targetVy;
+      log('Launched ' + d.name);
+      prompt(d.name + ' is ' + (d.type === 'scout' ? 'scouting' : d.type === 'explorer' ? 'exploring' : d.type === 'collector' ? 'collecting' : 'defending') + '…');
+      if (!selectedId) selectedId = d.id;
+      syncFleet();
+      updateTelemetry();
+    }
 
-      // Apply immediate velocity so launched drone visibly moves
-      if(d.status === 'flying'){
-        if(typeof d.targetVx === 'number') d.vx = d.targetVx;
-        if(typeof d.targetVy === 'number') d.vy = d.targetVy;
+    function queueExplorer(d){
+      const open = pointsOfInterest.filter(p => !p.scanned).sort((a, b) => Math.hypot(a.x - d.x, a.y - d.y) - Math.hypot(b.x - d.x, b.y - d.y));
+      d.waypoints = open.slice(0, 4).map(p => ({ x: p.x, y: p.y, poiId: p.id, id: generateId() }));
+      if (!d.waypoints.length) {
+        for (let i = 0; i < 3; i++) d.waypoints.push({ x: 50 + Math.random() * (mapSize.w - 100), y: 50 + Math.random() * (mapSize.h - 100), id: generateId() });
       }
-
-      log(`Launched ${d.name}`);
-      if(d.type === 'scout') updateStatusPrompt('Scouting...');
-      else if(d.type === 'explorer') updateStatusPrompt('Exploring...');
-      else if(d.type === 'collector') updateStatusPrompt('Collecting...');
-      else if(d.type === 'defender') updateStatusPrompt('Defending...');
-
-      renderList();
+    }
+    function readyPois(){
+      return pointsOfInterest.filter(p => p.scanned && p.items && p.items.length);
+    }
+    function queueCollector(d){
+      const ready = readyPois().sort((a, b) => Math.hypot(a.x - d.x, a.y - d.y) - Math.hypot(b.x - d.x, b.y - d.y));
+      d.waypoints = ready.slice(0, 6).map(p => ({ x: p.x, y: p.y, poiId: p.id, id: generateId() }));
+      d.holding = d.waypoints.length === 0;
+    }
+    function setupPatrol(d){
+      const cx = mapSize.w / 2, cy = mapSize.h / 2;
+      const r = Math.min(mapSize.w, mapSize.h) * 0.28;
+      d.waypoints = [];
+      const start = Math.random() * Math.PI * 2;
+      for (let i = 0; i < 6; i++) {
+        const ang = start + i * (Math.PI * 2 / 6);
+        d.waypoints.push({ x: clamp(cx + Math.cos(ang) * r, 40, mapSize.w - 40), y: clamp(cy + Math.sin(ang) * r, 40, mapSize.h - 40), id: generateId() });
+      }
+      d._patrol = { next: start + Math.PI * 2, step: Math.PI * 2 / 6, r, cx, cy };
     }
 
     function landDrone(id){
-      const d = drones.find(x=>x.id===id); if(!d) return;
-      d.status='landing'; d.targetVx=0; d.targetVy=0; suppressPOIUntil = now()+2000; log(`Landing ${d.name}`);
-      setTimeout(()=>{ d.status='idle'; d.alt=0; d.vx=d.vy=d.targetVx=d.targetVy=0; d._patrol = null; renderList(); }, 1200);
-    }
-
-    function recallDrone(id){
-      const d = drones.find(x=>x.id===id); if(!d) return;
-      d.status='returning'; d.taskCompleted=false; d.waypoints=[{x:mapSize.w/2,y:mapSize.h/2}];
-      suppressPOIUntil = now() + 2500; log(`Recalling ${d.name}`); updateStatusPrompt(`${d.name} returning to base...`);
-      if(d._patrol) d._patrol = null;
-    }
-
-    function recallAllDrones(){
-      drones.forEach(d => { d.status='returning'; d.taskCompleted=false; d.waypoints=[{x:mapSize.w/2,y:mapSize.h/2}]; if(d._patrol) d._patrol = null; });
-      suppressPOIUntil = now() + 2500; log(`Recalling all drones to center`); updateStatusPrompt('All drones returning to base...'); renderList();
-    }
-
-    function abortDrone(id){
-      const d = drones.find(x=>x.id===id); if(!d) return;
-      d.status='idle'; d.targetVx=0; d.targetVy=0; d.waypoints=[]; if(d.collectTimeoutId){ clearTimeout(d.collectTimeoutId); d.collectTimeoutId=null; }
-      if(d._patrol) d._patrol = null;
-      log(`${d.name} aborted`); renderList();
-    }
-
-    // Waypoint add helper
-    function addWaypointToSelected(x,y){ if(!selected){ alert('Select a drone first'); return; } selected.waypoints.push({ x,y,id:generateId() }); log(`Waypoint added to ${selected.name} (${Math.round(x)},${Math.round(y)})`); }
-
-    // spawnWave
-    function spawnWave(count = 6){
-      const type = el.newDroneType.value || 'explorer';
-      for(let i=0;i<count;i++){
-        const d = addDrone(`${type.charAt(0).toUpperCase()+type.slice(1)} ${drones.length+1}`, type, { autoLaunch: el.autoPilot.checked });
-        if(!d.isPrimary) continue;
-        if(type==='explorer'){ d.waypoints=[{x:Math.random()*(mapSize.w-80)+40,y:Math.random()*(mapSize.h-80)+40,id:generateId()}]; }
-        else if(type==='defender'){ const a=(i/count)*Math.PI*2; const r=Math.min(mapSize.w,mapSize.h)*0.2; d.waypoints=[{x:mapSize.w/2+Math.cos(a)*r,y:mapSize.h/2+Math.sin(a)*r,id:generateId()}]; }
-        else if(type==='scout'){ const n=8; for(let j=0;j<n;j++) d.waypoints.push({x:Math.random()*(mapSize.w-80)+40,y:Math.random()*(mapSize.h-80)+40,id:generateId()}); }
-        else if(type==='collector'){ d.waypoints=[{x:Math.random()*(mapSize.w-80)+40,y:Math.random()*(mapSize.h-80)+40,id:generateId()}]; }
-        if(el.autoPilot.checked) launchDrone(d.id);
-      }
-      log(`Spawned wave of ${count} ${el.newDroneType.value}s`);
-    }
-
-    // intruder spawn
-    function spawnIntruder(){ const x=Math.random()*(mapSize.w-40)+20; const y=Math.random()*(mapSize.h-40)+20; const id='intr-'+Math.random().toString(36).slice(2,8); intruders.push({id,x,y,ttl:8000}); }
-
-    // trails
-    function pushTrail(d){ const t = trails[d.id] || (trails[d.id]=[]); t.push({x:d.x,y:d.y,ttl:2000 + Math.random()*800}); if(t.length>200) t.shift(); }
-    function updateTrails(dt){ Object.keys(trails).forEach(id=>{ const arr=trails[id]; for(let i=arr.length-1;i>=0;--i){ arr[i].ttl -= dt; if(arr[i].ttl <= 0) arr.splice(i,1); } }); }
-
-    // renderMap
-    function renderMap(){
-      const c = ctx; c.clearRect(0,0,mapSize.w,mapSize.h); c.fillStyle='#041217'; c.fillRect(0,0,mapSize.w,mapSize.h);
-      const centerX = mapSize.w/2, centerY = mapSize.h/2, maxRadius = Math.min(mapSize.w,mapSize.h)/2, ringCount = 5;
-      for(let i=1;i<=ringCount;i++){ const radius=(maxRadius/ringCount)*i; c.beginPath(); c.strokeStyle = `rgba(79, 209, 197, ${Math.max(RING_MIN_OPACITY, RING_BASE_OPACITY - (i * 0.01))})`; c.lineWidth=1; c.arc(centerX, centerY, radius, 0, Math.PI*2); c.stroke(); }
-      c.fillStyle='#0f4f6f'; c.beginPath(); c.arc(centerX,centerY,26,0,Math.PI*2); c.fill(); c.fillStyle='#fff'; c.font='12px system-ui'; c.fillText('OBSIDIAN', centerX - 28, centerY + 4);
-
-      // intruders
-      intruders.forEach(i=>{ c.beginPath(); c.fillStyle='rgba(255,80,80,0.95)'; c.arc(i.x,i.y,8,0,Math.PI*2); c.fill(); });
-
-      // POIs
-      pointsOfInterest.forEach(poi => {
-        c.beginPath();
-        if(poi.scanned && poi.items && poi.items.length > 0){
-          c.fillStyle='rgba(79,209,197,0.6)'; c.strokeStyle='rgba(79,209,197,0.8)';
-        } else if(poi.scanned){
-          c.fillStyle='rgba(100,100,100,0.4)'; c.strokeStyle='rgba(100,100,100,0.6)';
+      const d = drones.find(x => x.id === id);
+      if (!d || d.status === 'idle' || d.status === 'landing') return;
+      d.status = 'landing';
+      d.targetVx = 0; d.targetVy = 0;
+      d.waypoints = [];
+      setTimeout(() => {
+        d.status = 'idle';
+        d.x = d.homeX; d.y = d.homeY;
+        d.vx = d.vy = d.targetVx = d.targetVy = 0;
+        d.alt = 0;
+        if (d.cargo && d.cargo.length) {
+          log(d.name + ' docked — haul secured (' + d.cargo.length + ' item' + (d.cargo.length === 1 ? '' : 's') + ') for the Research Lab');
+          prompt(d.name + ' delivered ' + d.cargo.length + ' item' + (d.cargo.length === 1 ? '' : 's'));
+          d.cargo = [];
         } else {
-          c.fillStyle='rgba(255,200,80,0.5)'; c.strokeStyle='rgba(255,200,80,0.8)';
+          log(d.name + ' docked');
         }
-        c.lineWidth = 2; c.arc(poi.x, poi.y, 10, 0, Math.PI*2); c.fill(); c.stroke();
-        c.fillStyle = '#fff'; c.font = 'bold 14px system-ui';
-        const icon = (poi.scanned && poi.items && poi.items.length>0) ? '✓' : (poi.scanned ? '•' : '?');
-        c.fillText(icon, poi.x - 5, poi.y + 5);
+        syncFleet();
+        updateTelemetry();
+      }, 700);
+    }
+    function recallDrone(id){
+      const d = drones.find(x => x.id === id);
+      if (!d || d.status === 'idle' || d.status === 'dead') return;
+      d.status = 'returning';
+      d.holding = false;
+      d.taskCompleted = false;
+      d._patrol = null;
+      d.waypoints = [{ x: d.homeX, y: d.homeY, id: generateId() }];
+      log('Recalling ' + d.name);
+      prompt(d.name + ' returning to the bay…');
+    }
+    function recallAll(){
+      drones.forEach(d => { if (d.status !== 'idle' && d.status !== 'dead') recallDrone(d.id); });
+      prompt('Fleet returning to the bay…');
+      syncFleet();
+    }
+    function abortDrone(id){
+      const d = drones.find(x => x.id === id);
+      if (!d) return;
+      d.status = 'idle';
+      d.waypoints = [];
+      d.targetVx = d.targetVy = d.vx = d.vy = 0;
+      d.holding = false;
+      d._patrol = null;
+      log(d.name + ' aborted');
+      syncFleet();
+    }
+
+    function pushTrail(d){
+      const t = trails[d.id] || (trails[d.id] = []);
+      t.push({ x: d.x, y: d.y, ttl: 1600 });
+      if (t.length > 80) t.shift();
+    }
+
+    function drawDroneSprite(c, d){
+      c.save();
+      c.translate(d.x, d.y);
+      c.rotate(d.heading);
+      const sel = d.id === selectedId;
+      if (sel) {
+        c.strokeStyle = 'rgba(255,214,140,0.9)';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(0, 0, 18, 0, Math.PI * 2);
+        c.stroke();
+      }
+      if (d.type === 'scout') {
+        c.fillStyle = '#7ad1ff';
+        c.beginPath();
+        c.moveTo(16, 0); c.lineTo(-8, 7); c.lineTo(-4, 0); c.lineTo(-8, -7); c.closePath();
+        c.fill();
+        c.fillStyle = '#e8fbff';
+        c.fillRect(2, -1.5, 6, 3);
+        c.fillStyle = 'rgba(79,209,197,0.95)';
+        c.fillRect(-14, -4, 6, 2);
+        c.fillRect(-14, 2, 6, 2);
+      } else if (d.type === 'explorer') {
+        c.fillStyle = '#9be7c6';
+        c.beginPath();
+        c.ellipse(0, 0, 12, 8, 0, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = 'rgba(126,240,223,0.9)';
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.arc(4, 0, 9, -0.9, 0.9);
+        c.stroke();
+        c.fillStyle = '#e7fff6';
+        c.beginPath(); c.arc(6, 0, 2.2, 0, Math.PI * 2); c.fill();
+      } else if (d.type === 'collector') {
+        c.fillStyle = '#d7a6ff';
+        c.fillRect(-8, -6, 14, 12);
+        c.fillStyle = (d.cargo && d.cargo.length) ? '#ffe08a' : '#6b4d86';
+        c.fillRect(-4, -3, 8, 6);
+        c.strokeStyle = '#f3e1ff';
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.moveTo(6, -5); c.lineTo(14, -8); c.moveTo(6, 5); c.lineTo(14, 8);
+        c.stroke();
+      } else {
+        c.fillStyle = '#ffd47a';
+        c.beginPath();
+        c.moveTo(12, 0); c.lineTo(-2, 8); c.lineTo(-10, 4); c.lineTo(-10, -4); c.lineTo(-2, -8); c.closePath();
+        c.fill();
+        c.fillStyle = '#ff7a6a';
+        c.beginPath(); c.arc(2, 0, 2.4, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(255,180,80,0.9)';
+        c.fillRect(-16, -2, 6, 4);
+      }
+      c.restore();
+      c.font = '12px system-ui, sans-serif';
+      const label = d.name;
+      const w = c.measureText(label).width;
+      c.fillStyle = 'rgba(0,0,0,0.55)';
+      c.fillRect(d.x - w / 2 - 4, d.y - 28, w + 8, 14);
+      c.fillStyle = '#f4fbff';
+      c.fillText(label, d.x - w / 2, d.y - 17);
+    }
+
+    function drawPoi(c, poi, t){
+      c.save();
+      c.translate(poi.x, poi.y);
+      c.rotate(poi.spin + t * 0.4);
+      if (poi.type === 'asteroid') {
+        c.fillStyle = poi.scanned ? '#9aa7b2' : '#c5b39a';
+        c.beginPath();
+        c.moveTo(0, -12); c.lineTo(10, -4); c.lineTo(8, 8); c.lineTo(-6, 11); c.lineTo(-12, 2); c.lineTo(-8, -8); c.closePath();
+        c.fill();
+      } else if (poi.type === 'crystal formation') {
+        c.fillStyle = poi.scanned ? '#7ef0df' : '#b388ff';
+        c.beginPath();
+        c.moveTo(0, -14); c.lineTo(8, 0); c.lineTo(0, 12); c.lineTo(-8, 0); c.closePath();
+        c.fill();
+      } else if (poi.type === 'wreckage' || poi.type === 'derelict probe') {
+        c.strokeStyle = poi.scanned ? '#9be7c6' : '#d0d7e2';
+        c.lineWidth = 2;
+        c.strokeRect(-10, -6, 20, 12);
+        c.beginPath(); c.moveTo(-10, -6); c.lineTo(10, 6); c.moveTo(10, -6); c.lineTo(-4, 6); c.stroke();
+      } else if (poi.type === 'anomaly') {
+        c.strokeStyle = poi.scanned ? '#7ef0df' : '#ffd47a';
+        c.lineWidth = 2;
+        c.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2;
+          const r = i % 2 ? 8 : 13;
+          c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        c.closePath(); c.stroke();
+      } else {
+        c.fillStyle = poi.scanned ? '#8fd0c4' : '#e6d3a1';
+        c.beginPath(); c.arc(-2, 0, 8, 0.4, Math.PI * 1.7); c.fill();
+      }
+      if (!poi.scanned) {
+        c.fillStyle = '#fff4c8';
+        c.font = 'bold 11px system-ui';
+        c.fillText('?', -3, 18);
+      } else if (poi.items && poi.items.length) {
+        c.fillStyle = '#b6ffe8';
+        c.font = 'bold 11px system-ui';
+        c.fillText('◆', -4, 18);
+      }
+      c.restore();
+    }
+
+    function drawIntruder(c, intr){
+      c.save();
+      c.translate(intr.x, intr.y);
+      c.rotate(Math.atan2(intr.vy, intr.vx));
+      c.fillStyle = '#ff5d6c';
+      c.beginPath();
+      c.moveTo(12, 0); c.lineTo(-8, 7); c.lineTo(-4, 0); c.lineTo(-8, -7); c.closePath();
+      c.fill();
+      c.fillStyle = '#ffd0d4';
+      c.fillRect(-2, -1.5, 5, 3);
+      c.restore();
+    }
+
+    function drawWorld(c, opt){
+      opt = opt || {};
+      const t = performance.now() / 1000;
+      c.fillStyle = '#041217';
+      c.fillRect(0, 0, mapSize.w, mapSize.h);
+      const cx = mapSize.w / 2, cy = mapSize.h / 2;
+      for (let i = 1; i <= 4; i++) {
+        c.beginPath();
+        c.strokeStyle = 'rgba(79,209,197,' + (0.08 - i * 0.012) + ')';
+        c.arc(cx, cy, Math.min(mapSize.w, mapSize.h) * 0.12 * i, 0, Math.PI * 2);
+        c.stroke();
+      }
+      if (shipImg.complete && shipImg.naturalWidth) {
+        c.drawImage(shipImg, cx - 36, cy - 26, 72, 52);
+      } else {
+        c.fillStyle = '#0f4f6f';
+        c.beginPath(); c.arc(cx, cy, 22, 0, Math.PI * 2); c.fill();
+      }
+      pointsOfInterest.forEach(p => drawPoi(c, p, t));
+      intruders.forEach(i => drawIntruder(c, i));
+      lasers.forEach(b => {
+        c.strokeStyle = 'rgba(255,220,140,' + Math.max(0, b.life / b.max) + ')';
+        c.lineWidth = 2;
+        c.beginPath(); c.moveTo(b.x1, b.y1); c.lineTo(b.x2, b.y2); c.stroke();
       });
-
-      // trails
-      if(trailsEnabled){ Object.values(trails).forEach(arr=>{ for(let i=1;i<arr.length;i++){ const a=arr[i-1], b=arr[i]; c.beginPath(); c.strokeStyle = `rgba(155,231,198,${0.06 + ((b.ttl||1000)/3000)})`; c.lineWidth = 1.2; c.moveTo(a.x,a.y); c.lineTo(b.x,b.y); c.stroke(); } }); }
-
-      // paths & waypoints
-      if(showPaths){
-        drones.forEach(d=>{
-          if(d.waypoints && d.waypoints.length){
-            c.beginPath(); c.strokeStyle='rgba(255,180,130,0.18)'; c.lineWidth=1.2; c.moveTo(d.x,d.y); d.waypoints.forEach(w=>c.lineTo(w.x,w.y)); c.stroke();
-            d.waypoints.forEach(w=>{ c.beginPath(); c.fillStyle='#ffb482'; c.arc(w.x,w.y,6,0,Math.PI*2); c.fill(); });
+      if (trailsEnabled) {
+        Object.keys(trails).forEach(id => {
+          const arr = trails[id];
+          for (let i = 1; i < arr.length; i++) {
+            c.strokeStyle = 'rgba(155,231,198,0.25)';
+            c.beginPath(); c.moveTo(arr[i - 1].x, arr[i - 1].y); c.lineTo(arr[i].x, arr[i].y); c.stroke();
           }
         });
       }
-
-      // drones
-      drones.forEach(d=>{
-        c.beginPath(); const isSel = selected && selected.id === d.id;
-        const color = d.type === 'defender' ? '#ffd47a' : (d.type === 'scout' ? '#7ad1ff' : (d.type === 'collector' ? '#d47aff' : '#9be7c6'));
-        c.fillStyle = isSel ? '#fff8dc' : color; c.strokeStyle = isSel ? '#ffb84d' : '#03181b'; c.lineWidth = isSel ? 2 : 1;
-        c.arc(d.x,d.y, isSel?10:7, 0, Math.PI*2); c.fill(); c.stroke();
-        c.fillStyle='rgba(255,255,255,0.85)'; c.font='12px system-ui';
-        const followerText = d.followers>0?` (${d.followers})`:'';
-        c.fillText(d.name + followerText, d.x + 12, d.y + 5);
+      drones.forEach(d => {
+        if (d.waypoints && d.waypoints.length && d.id === selectedId) {
+          c.strokeStyle = 'rgba(255,180,130,0.35)';
+          c.beginPath(); c.moveTo(d.x, d.y);
+          d.waypoints.forEach(w => c.lineTo(w.x, w.y));
+          c.stroke();
+        }
       });
+      drones.forEach(d => { if (!opt.only || opt.only === d.id) drawDroneSprite(c, d); });
     }
 
-    // main physics/AI step
-    let lastFrame = now();
-    function step(){
-      const t = now(); const dt = t - lastFrame; const dtSec = dt/1000; lastFrame = t;
+    function renderMap(){
+      drawWorld(ctx);
+    }
+    function renderCamera(){
+      const w = el.camCanvas.clientWidth || 320;
+      const h = el.camCanvas.clientHeight || 150;
+      camCtx.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
+      camCtx.clearRect(0, 0, w, h);
+      const d = selected();
+      if (!d) {
+        camCtx.fillStyle = '#071018';
+        camCtx.fillRect(0, 0, w, h);
+        camCtx.fillStyle = '#9aa6c0';
+        camCtx.font = '13px system-ui, sans-serif';
+        camCtx.fillText('Select a drone to open the camera', 16, h / 2);
+        return;
+      }
+      camCtx.save();
+      camCtx.beginPath();
+      camCtx.rect(0, 0, w, h);
+      camCtx.clip();
+      camCtx.translate(w / 2, h / 2 - 8);
+      camCtx.scale(2.3, 2.3);
+      camCtx.translate(-d.x, -d.y);
+      drawWorld(camCtx);
+      camCtx.restore();
+      camCtx.fillStyle = 'rgba(0,0,0,0.55)';
+      camCtx.fillRect(0, h - 28, w, 28);
+      camCtx.fillStyle = '#e8fbff';
+      camCtx.font = '12px system-ui, sans-serif';
+      camCtx.fillText(d.name + '  ' + displayStatus(d) + '  ' + Math.round(d.battery) + '%  ' + Math.hypot(d.vx, d.vy).toFixed(0) + ' px/s', 8, h - 10);
+      camCtx.strokeStyle = 'rgba(79,209,197,0.85)';
+      camCtx.strokeRect(w / 2 - 16, h / 2 - 22, 32, 32);
+    }
 
-      // intruder TTL
-      for(let i=intruders.length-1;i>=0;--i){ intruders[i].ttl -= dt; if(intruders[i].ttl <= 0) intruders.splice(i,1); }
-      const currentIntruder = intruders.length ? intruders[0] : null;
+    function step(now){
+      const dt = Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+      const speedOf = d => SPEED[d.type] || 80;
 
-      drones.forEach(d=>{
-        // battery
-        if(d.status === 'idle' && d.battery < 100) d.battery += RECHARGE_PER_SEC * dtSec;
-        else if(d.status === 'flying' || d.status === 'returning') d.battery -= FLYING_DRAIN_PER_SEC * dtSec;
-        else d.battery -= IDLE_DRAIN_PER_SEC * dtSec;
+      for (let i = intruders.length - 1; i >= 0; i--) {
+        const intr = intruders[i];
+        intr.ttl -= dt * 1000;
+        intr.x += intr.vx * dt;
+        intr.y += intr.vy * dt;
+        if (intr.ttl <= 0 || intr.x < -30 || intr.y < -30 || intr.x > mapSize.w + 30 || intr.y > mapSize.h + 30) intruders.splice(i, 1);
+      }
+      for (let i = lasers.length - 1; i >= 0; i--) {
+        lasers[i].life -= dt * 1000;
+        if (lasers[i].life <= 0) lasers.splice(i, 1);
+      }
+
+      drones.forEach(d => {
+        if (d.status === 'idle' && d.battery < 100) d.battery += RECHARGE * dt;
+        else if (d.status === 'flying' || d.status === 'returning') d.battery -= FLYING_DRAIN * dt;
+        else d.battery -= IDLE_DRAIN * dt;
         d.battery = clamp(d.battery, 0, 100);
 
-        // auto-return on low battery
-        if(d.battery <= AUTO_RETURN_THRESHOLD && d.status !== 'returning' && d.status !== 'landing' && d.status !== 'idle' && d.status !== 'dead'){
-          log(`${d.name} battery low (${Math.round(d.battery)}%) — returning to dock`);
+        if (d.battery <= AUTO_RETURN && d.status === 'flying') {
+          log(d.name + ' battery low (' + Math.round(d.battery) + '%) — returning to dock');
+          recallDrone(d.id);
+        }
+        if (d.battery <= 0 && d.status !== 'idle') {
+          d.status = 'dead';
+          d.vx = d.vy = d.targetVx = d.targetVy = 0;
+          log(d.name + ' power depleted');
+        }
+
+        if (d.type === 'collector' && d.status === 'flying') refreshCollector(d, dt);
+        if (d.type === 'defender' && d.status === 'flying') defend(d, now);
+
+        if (d.waypoints && d.waypoints.length && (d.status === 'flying' || d.status === 'returning')) {
+          const wp = d.waypoints[0];
+          const dist = steerTo(d, wp.x, wp.y, speedOf(d));
+          if (d.type === 'scout' && dist < 22 && !d.justChecked) {
+            d.justChecked = true;
+            if (d.poisDiscovered < d.targetPOIs && Math.random() < 0.8) {
+              const poi = generatePOI(wp.x + (Math.random() - 0.5) * 36, wp.y + (Math.random() - 0.5) * 36);
+              pointsOfInterest.push(poi);
+              d.poisDiscovered++;
+              log(d.name + ' discovered ' + poi.type);
+              prompt(d.name + ' found a ' + poi.type + ' (' + d.poisDiscovered + '/' + d.targetPOIs + ')');
+            }
+          } else if (dist >= 22) d.justChecked = false;
+          if (dist < 16) {
+            d.waypoints.shift();
+            if (d.type === 'defender' && d.status === 'flying' && d._patrol && d.waypoints.length < 4) {
+              const ang = d._patrol.next;
+              d.waypoints.push({
+                x: clamp(d._patrol.cx + Math.cos(ang) * d._patrol.r, 40, mapSize.w - 40),
+                y: clamp(d._patrol.cy + Math.sin(ang) * d._patrol.r, 40, mapSize.h - 40),
+                id: generateId()
+              });
+              d._patrol.next += d._patrol.step;
+            }
+            if (d.status === 'returning' && d.waypoints.length === 0) landDrone(d.id);
+          }
+        }
+
+        if (d.type === 'explorer' && d.status === 'flying') scanWithExplorer(d);
+        if (d.type === 'collector' && (d.status === 'flying' || d.status === 'returning')) collectWith(d);
+
+        if (d.type !== 'defender' && d.type !== 'collector' && d.status === 'flying' && (!d.waypoints || !d.waypoints.length) && !d.taskCompleted) {
+          d.taskCompleted = true;
           recallDrone(d.id);
         }
 
-        if(d.battery <= 0 && d.status !== 'idle'){ d.status='dead'; d.vx=d.vy=d.targetVx=d.targetVy=0; log(`${d.name} power depleted`); }
-
-        // smooth velocity
-        const SMOOTH = 0.08;
-        d.vx = lerp(d.vx||0, d.targetVx||0, SMOOTH);
-        d.vy = lerp(d.vy||0, d.targetVy||0, SMOOTH);
-
-        // waypoints steering
-        if(d.waypoints && d.waypoints.length && (d.status === 'flying' || d.status === 'returning')){
-          const wp = d.waypoints[0];
-          const dx = wp.x - d.x, dy = wp.y - d.y; const dist = Math.hypot(dx,dy) || 1;
-          const speed = d.type === 'scout' ? 1.6 : (d.type === 'explorer' ? 1.4 : (d.type === 'collector' ? 1.1 : 1.2));
-          d.targetVx = (dx/dist) * speed; d.targetVy = (dy/dist) * speed;
-
-          // Scout waypoint check and POI creation (65% chance)
-          if(d.type==='scout' && dist < 15 && !d.justCheckedWaypoint){
-            d.justCheckedWaypoint = true;
-            if(d.poisDiscovered < d.targetPOIs && Math.random() < 0.65){
-              const newPOI = generatePOI();
-              newPOI.x = clamp(wp.x + (Math.random() - 0.5) * 40, 40, mapSize.w - 40);
-              newPOI.y = clamp(wp.y + (Math.random() - 0.5) * 40, 40, mapSize.h - 40);
-              pointsOfInterest.push(newPOI);
-              d.poisDiscovered = (d.poisDiscovered||0) + 1;
-              d.lastDiscoveryTime = t;
-              log(`${d.name} discovered ${newPOI.type} at waypoint`);
-              updateStatusPrompt(`Object found! (${d.poisDiscovered}/${d.targetPOIs})`);
-            }
-          } else if(dist >= 15){
-            d.justCheckedWaypoint = false;
-          }
-
-          // when close enough to waypoint
-          if(dist < 10){
-            const isCenterWP = Math.hypot(wp.x - mapSize.w/2, wp.y - mapSize.h/2) < 12;
-            d.waypoints.shift();
-
-            // Defender: append next patrol point to keep moving
-            if(d.type === 'defender' && d.status === 'flying' && d._patrol && !isCenterWP){
-              const ang = d._patrol.nextAngle;
-              const r = d._patrol.radius;
-              const cx = d._patrol.centerX, cy = d._patrol.centerY;
-              const wx = clamp(cx + Math.cos(ang) * r, 40, mapSize.w-40);
-              const wy = clamp(cy + Math.sin(ang) * r, 40, mapSize.h-40);
-              d.waypoints.push({ x: wx, y: wy, id: generateId() });
-              d._patrol.nextAngle += d._patrol.delta;
-            }
-
-            if(d.status === 'returning' || isCenterWP){
-              landDrone(d.id);
-            }
-          }
+        const k = 1 - Math.exp(-6 * dt);
+        d.vx += (d.targetVx - d.vx) * k;
+        d.vy += (d.targetVy - d.vy) * k;
+        if (d.status === 'idle' || d.status === 'dead') { d.vx = 0; d.vy = 0; }
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.x = clamp(d.x, 8, mapSize.w - 8);
+        d.y = clamp(d.y, 8, mapSize.h - 8);
+        if (Math.hypot(d.vx, d.vy) > 8) d.heading = Math.atan2(d.vy, d.vx);
+        if (d.status === 'flying' || d.status === 'returning') d.alt = 36 + Math.sin(now / 400 + d.x) * 6;
+        if (trailsEnabled && d.status !== 'idle') pushTrail(d);
+        const arr = trails[d.id] || [];
+        for (let i = arr.length - 1; i >= 0; i--) {
+          arr[i].ttl -= dt * 1000;
+          if (arr[i].ttl <= 0) arr.splice(i, 1);
         }
-
-        // Explorer scanning behavior
-        if(d.type === 'explorer' && d.status === 'flying'){
-          for(let i=0;i<pointsOfInterest.length;i++){
-            const poi = pointsOfInterest[i];
-            if(!poi.scanned && !poi.examined){
-              const dx = poi.x - d.x, dy = poi.y - d.y; const dist = Math.hypot(dx,dy);
-              if(dist < 18){
-                poi.examined = true; poi.examinedBy = d.name;
-                const OBJECT_CHANCE = 0.5;
-                if(Math.random() < OBJECT_CHANCE){
-                  poi.scanned = true; poi.discoveredBy = d.name;
-                  poi.name = poi.name || `${poi.type.charAt(0).toUpperCase()}${poi.type.slice(1)} #${i + 1}`;
-                  const ITEM_CHANCE = 0.5;
-                  if(Math.random() < ITEM_CHANCE){
-                    poi.items = generateItems(poi.type);
-                    const itemList = poi.items.map(it=>it.name).join(', ');
-                    log(`${d.name} scanned ${poi.name} - Found: ${itemList}`);
-                    updateStatusPrompt(`${poi.name} scanned - items identified`);
-                    // leave POI on map (green)
-                  } else {
-                    log(`${d.name} scanned ${poi.name} - No collectable items found; removing POI`);
-                    pointsOfInterest.splice(i,1);
-                    i--;
-                  }
-                } else {
-                  log(`${d.name} investigated ${poi.type} - nothing of interest; removing POI`);
-                  pointsOfInterest.splice(i,1); i--;
-                }
-
-                // remove nearby explorer waypoints
-                if(d.waypoints && d.waypoints.length){
-                  for(let wi=d.waypoints.length-1; wi>=0; wi--){
-                    const wp2 = d.waypoints[wi];
-                    if(Math.hypot(wp2.x - poi.x, wp2.y - poi.y) < 40) d.waypoints.splice(wi,1);
-                  }
-                }
-
-                if(d.waypoints && d.waypoints.length){
-                  const next = d.waypoints[0];
-                  const ndx = next.x - d.x, ndy = next.y - d.y; const ndist = Math.hypot(ndx,ndy)||1;
-                  const desiredV = 1.4 + (Math.random()*0.4);
-                  d.targetVx = (ndx/ndist)*desiredV; d.targetVy = (ndy/ndist)*desiredV; d.status='flying';
-                } else {
-                  const unscannedLeft = pointsOfInterest.filter(p=>!p.scanned && !p.examined);
-                  if(unscannedLeft.length > 0){
-                    unscannedLeft.sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y));
-                    const pick = Math.min(3,unscannedLeft.length);
-                    for(let k=0;k<pick;k++) d.waypoints.push({ x: unscannedLeft[k].x, y: unscannedLeft[k].y, id: generateId() });
-                    const next = d.waypoints[0]; const ndx = next.x - d.x, ndy = next.y - d.y; const ndist = Math.hypot(ndx,ndy)||1; const desiredV = 1.4 + (Math.random()*0.4);
-                    d.targetVx = (ndx/ndist)*desiredV; d.targetVy = (ndy/ndist)*desiredV; d.status='flying';
-                  } else { d.taskCompleted = true; recallDrone(d.id); }
-                }
-                break;
-              }
-            }
-          }
-        }
-
-        // Collector behavior: collect and continue to next queued target
-        if(d.type === 'collector'){
-          for(let i=pointsOfInterest.length-1;i>=0;i--){
-            const poi = pointsOfInterest[i];
-            if(poi.scanned && poi.items && poi.items.length>0){
-              const dx = poi.x - d.x, dy = poi.y - d.y; const dist = Math.hypot(dx,dy);
-              if(dist < 15){
-                // Collect items
-                poi.items.forEach(item => {
-                  const collectedItem = { id:'item-'+generateId(), name:item.name, mundane:item.mundane, source:poi.name || poi.type, collectedBy:d.name, timestamp:Date.now() };
-                  collectedItems.push(collectedItem);
-                  if(!item.mundane) addToResearch(item.name, `${item.name} recovered from ${poi.name || poi.type}`);
-                  addToPartsInventory(item.name);
-                });
-                log(`${d.name} collected ${poi.items.length} item(s) from ${poi.name || poi.type}`);
-                // remove POI from map (green dot goes away)
-                pointsOfInterest.splice(i,1);
-                saveCollectedItems();
-
-                // remove any queued waypoints referring to this POI
-                if(d.waypoints && d.waypoints.length){
-                  for(let wi=d.waypoints.length-1; wi>=0; wi--){
-                    if(d.waypoints[wi].poiId === poi.id || (Math.hypot(d.waypoints[wi].x - poi.x, d.waypoints[wi].y - poi.y) < 6)) d.waypoints.splice(wi,1);
-                  }
-                }
-
-                // move to next queued waypoint or find other ready POIs
-                const nextWP = (d.waypoints && d.waypoints.length) ? d.waypoints[0] : null;
-                if(nextWP){
-                  const ndx = nextWP.x - d.x, ndy = nextWP.y - d.y; const ndist = Math.hypot(ndx,ndy)||1; const speed = 1.1 + (Math.random()*0.4);
-                  d.targetVx = (ndx/ndist)*speed; d.targetVy = (ndy/ndist)*speed; d.status='flying';
-                } else {
-                  const ready = pointsOfInterest.filter(p=>p.scanned && p.items && p.items.length>0);
-                  if(ready.length>0){
-                    ready.sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y));
-                    const pick = Math.min(6, ready.length); d.waypoints=[]; for(let k=0;k<pick;k++) d.waypoints.push({ x: ready[k].x, y: ready[k].y, poiId: ready[k].id, id: generateId() });
-                    const next = d.waypoints[0]; const ndx = next.x - d.x, ndy = next.y - d.y; const ndist = Math.hypot(ndx,ndy)||1; const speed = 1.1 + (Math.random()*0.4);
-                    d.targetVx = (ndx/ndist)*speed; d.targetVy = (ndy/ndist)*speed; d.status='flying';
-                  } else { d.taskCompleted = true; recallDrone(d.id); }
-                }
-                break;
-              }
-            }
-          }
-        }
-
-        // Defender intercept intruders
-        if(d.type === 'defender' && currentIntruder && d.status === 'flying'){
-          const dx = currentIntruder.x - d.x, dy = currentIntruder.y - d.y;
-          const dist = Math.hypot(dx,dy);
-          if(dist > 14){
-            d.waypoints.unshift({ x: currentIntruder.x + (Math.random()-0.5)*6, y: currentIntruder.y + (Math.random()-0.5)*6, id: generateId() });
-            if(d.waypoints.length > 12) d.waypoints.length = 12;
-            d.status = 'flying';
-          } else {
-            if(currentIntruder){ log(`${d.name} intercepted an intruder!`, 'defender'); intruders.splice(0,1); }
-          }
-        }
-
-        // Safety auto-recall for non-defenders only
-        if(d.type !== 'defender' && d.status === 'flying' && (!d.waypoints || d.waypoints.length === 0) && !d.taskCompleted){
-          d.taskCompleted = true; recallDrone(d.id);
-        }
-
-        // integrate
-        d.x += d.vx; d.y += d.vy;
-        d.x = clamp(d.x, 6, mapSize.w - 6); d.y = clamp(d.y, 6, mapSize.h - 6);
-        if(trailsEnabled) pushTrail(d);
       });
 
-      updateTrails(dt);
-
-      intruders.forEach(i=>{ i.x += (Math.random()-0.5)*0.6; i.y += (Math.random()-0.5)*0.6; });
-
-      if(now() - lastListUpdate >= LIST_REFRESH_MS){ renderList(); lastListUpdate = now(); if(selected) updateSelectedTelemetry(); }
-
+      if (now - lastFleetPaint > 200) { syncFleet(); updateTelemetry(); lastFleetPaint = now; }
       renderMap();
+      renderCamera();
     }
 
-    // event wiring
-    el.droneList.addEventListener('click', (ev) => {
-      const btn = ev.target.closest('button[data-action]'); if(!btn) return;
-      const action = btn.getAttribute('data-action'); const id = btn.getAttribute('data-id');
-      if(action === 'select') selectDrone(id); else if(action === 'launch') launchDrone(id); else if(action === 'abort') abortDrone(id);
+    function scanWithExplorer(d){
+      for (let i = 0; i < pointsOfInterest.length; i++) {
+        const poi = pointsOfInterest[i];
+        if (poi.scanned) continue;
+        if (Math.hypot(poi.x - d.x, poi.y - d.y) > 22) continue;
+        poi.scanned = true;
+        if (Math.random() < 0.78) {
+          poi.items = generateItems(poi.type);
+          const names = poi.items.map(it => it.name).join(', ');
+          log(d.name + ' scanned ' + poi.type + ' — found ' + names);
+          prompt(poi.type + ' confirmed: ' + names);
+        } else {
+          log(d.name + ' scanned ' + poi.type + ' — nothing worth collecting');
+          pointsOfInterest.splice(i, 1);
+          i--;
+        }
+        d.waypoints = (d.waypoints || []).filter(w => !w.poiId || pointsOfInterest.some(p => p.id === w.poiId && !p.scanned));
+        const left = pointsOfInterest.filter(p => !p.scanned);
+        if (!d.waypoints.length && left.length) {
+          left.sort((a, b) => Math.hypot(a.x - d.x, a.y - d.y) - Math.hypot(b.x - d.x, b.y - d.y));
+          d.waypoints = left.slice(0, 3).map(p => ({ x: p.x, y: p.y, poiId: p.id, id: generateId() }));
+        }
+        break;
+      }
+    }
+
+    function refreshCollector(d){
+      d.waypoints = (d.waypoints || []).filter(w => !w.poiId || pointsOfInterest.some(p => p.id === w.poiId && p.items && p.items.length));
+      const ready = readyPois();
+      if (ready.length && !d.waypoints.length) {
+        ready.sort((a, b) => Math.hypot(a.x - d.x, a.y - d.y) - Math.hypot(b.x - d.x, b.y - d.y));
+        d.waypoints = ready.slice(0, 6).map(p => ({ x: p.x, y: p.y, poiId: p.id, id: generateId() }));
+        d.holding = false;
+        prompt(d.name + ' locking onto ' + ready.length + ' confirmed find' + (ready.length === 1 ? '' : 's'));
+        return;
+      }
+      if (!ready.length && !d.waypoints.length) {
+        const pending = pointsOfInterest.filter(p => !p.scanned);
+        const explorersOut = drones.some(x => x.type === 'explorer' && x.status === 'flying');
+        if (pending.length || explorersOut) {
+          d.holding = true;
+          const target = pending.slice().sort((a, b) => Math.hypot(a.x - d.x, a.y - d.y) - Math.hypot(b.x - d.x, b.y - d.y))[0];
+          if (target) {
+            const dist = Math.hypot(target.x - d.x, target.y - d.y) || 1;
+            if (dist > 54) steerTo(d, target.x, target.y, SPEED.collector * 0.7);
+            else { d.targetVx = -(target.y - d.y) / dist * 36; d.targetVy = (target.x - d.x) / dist * 36; }
+          } else {
+            d._loiter = (d._loiter || 0) + 0.7;
+            d.targetVx = Math.cos(d._loiter) * 34;
+            d.targetVy = Math.sin(d._loiter) * 34;
+          }
+          return;
+        }
+        d.taskCompleted = true;
+        recallDrone(d.id);
+      }
+    }
+
+    function collectWith(d){
+      for (let i = pointsOfInterest.length - 1; i >= 0; i--) {
+        const poi = pointsOfInterest[i];
+        if (!(poi.scanned && poi.items && poi.items.length)) continue;
+        if (Math.hypot(poi.x - d.x, poi.y - d.y) > 18) continue;
+        poi.items.forEach(item => {
+          collectedItems.push({
+            id: 'item-' + generateId(),
+            name: item.name,
+            mundane: !!item.mundane,
+            source: poi.type,
+            collectedBy: d.name,
+            timestamp: Date.now()
+          });
+          d.cargo.push(item.name);
+        });
+        log(d.name + ' loaded ' + poi.items.map(it => it.name).join(', ') + ' — cargo ' + d.cargo.length);
+        prompt(d.name + ' hauling ' + d.cargo.length + ' item' + (d.cargo.length === 1 ? '' : 's'));
+        pointsOfInterest.splice(i, 1);
+        saveCollectedItems();
+        d.waypoints = (d.waypoints || []).filter(w => w.poiId !== poi.id);
+        break;
+      }
+    }
+
+    function defend(d, nowMs){
+      if (!intruders.length) return;
+      let best = intruders[0], bestD = Infinity;
+      intruders.forEach(intr => {
+        const dist = Math.hypot(intr.x - d.x, intr.y - d.y);
+        if (dist < bestD) { best = intr; bestD = dist; }
+      });
+      steerTo(d, best.x, best.y, SPEED.defender);
+      d.waypoints = [{ x: best.x, y: best.y, id: 'chase' }];
+      if (bestD < 120 && nowMs - d.lastShot > 420) {
+        d.lastShot = nowMs;
+        lasers.push({ x1: d.x, y1: d.y, x2: best.x, y2: best.y, life: 180, max: 180 });
+        best.hp = (best.hp || 2) - 1;
+        if (best.hp <= 0) {
+          intruders = intruders.filter(i => i !== best);
+          log(d.name + ' intercepted a hostile with a pulse bolt');
+          prompt(d.name + ' splashed a hostile');
+        }
+      }
+    }
+
+    function spawnIntruder(){
+      const edge = Math.floor(Math.random() * 4);
+      let x = 30, y = 30;
+      if (edge === 0) { x = 16; y = Math.random() * mapSize.h; }
+      else if (edge === 1) { x = mapSize.w - 16; y = Math.random() * mapSize.h; }
+      else if (edge === 2) { x = Math.random() * mapSize.w; y = 16; }
+      else { x = Math.random() * mapSize.w; y = mapSize.h - 16; }
+      const tx = mapSize.w / 2 + (Math.random() - 0.5) * 160;
+      const ty = mapSize.h / 2 + (Math.random() - 0.5) * 120;
+      const dist = Math.hypot(tx - x, ty - y) || 1;
+      const sp = 28 + Math.random() * 22;
+      intruders.push({ id: 'intr-' + generateId(), x, y, vx: (tx - x) / dist * sp, vy: (ty - y) / dist * sp, ttl: 16000, hp: 2 });
+      log('Hostile contact entered the sector');
+    }
+
+    el.droneList.addEventListener('click', ev => {
+      const btn = ev.target.closest('button[data-action]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-id');
+      const action = btn.getAttribute('data-action');
+      if (action === 'select') { selectedId = id; updateTelemetry(); syncFleet(); }
+      else if (action === 'launch') launchDrone(id);
+      else if (action === 'abort') abortDrone(id);
     });
-
-    el.mapCanvas.addEventListener('click', (ev) => {
-      const rect = el.mapCanvas.getBoundingClientRect(); const x = ev.clientX - rect.left; const y = ev.clientY - rect.top;
-      if(ev.shiftKey){ drones.forEach(d=>d.waypoints.push({x,y,id:generateId()})); log(`Global waypoint added (${Math.round(x)},${Math.round(y)})`); return; }
-      let nearest=null, nd=9999; drones.forEach(d=>{ const dist=Math.hypot(d.x-x,d.y-y); if(dist<nd && dist<20){ nd=dist; nearest=d; } });
-      if(nearest) selectDrone(nearest.id);
+    el.mapCanvas.addEventListener('click', ev => {
+      const rect = el.mapCanvas.getBoundingClientRect();
+      const x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+      if (ev.shiftKey) {
+        const d = selected();
+        if (!d) { log('Select a drone before sending a waypoint'); return; }
+        if (d.status !== 'flying' && d.status !== 'returning') { log(d.name + ' is docked — launch it first'); return; }
+        d.waypoints.push({ x, y, id: generateId() });
+        d.holding = false;
+        d.status = 'flying';
+        log('Waypoint sent to ' + d.name);
+        return;
+      }
+      let nearest = null, nd = 26;
+      drones.forEach(d => {
+        const dist = Math.hypot(d.x - x, d.y - y);
+        if (dist < nd) { nd = dist; nearest = d; }
+      });
+      if (nearest) { selectedId = nearest.id; updateTelemetry(); syncFleet(); }
     });
+    el.btnSpawnWave.addEventListener('click', () => {
+      const n = parseInt(el.customDroneNumber.value, 10) || 4;
+      const type = el.newDroneType.value || 'explorer';
+      for (let i = 0; i < n; i++) addDrone(type.charAt(0).toUpperCase() + type.slice(1) + '-' + (drones.length + 1), type, { autoLaunch: el.autoPilot.checked });
+      log('Spawned ' + n + ' ' + type + (n === 1 ? '' : 's'));
+    });
+    el.btnNewDrone.addEventListener('click', () => {
+      const type = el.newDroneType.value || 'explorer';
+      const count = Math.max(1, parseInt(el.customDroneNumber.value, 10) || 1);
+      for (let i = 0; i < count; i++) addDrone(type.charAt(0).toUpperCase() + type.slice(1) + '-' + (drones.length + 1), type, { autoLaunch: el.autoPilot.checked });
+    });
+    el.btnToggleTrails.addEventListener('click', () => {
+      trailsEnabled = !trailsEnabled;
+      el.btnToggleTrails.textContent = trailsEnabled ? 'Toggle Trails' : 'Show Trails';
+    });
+    el.btnCmdReturn.addEventListener('click', () => {
+      if (!selected()) { log('Select a drone to recall'); return; }
+      recallDrone(selected().id);
+    });
+    el.btnRecallAll.addEventListener('click', recallAll);
+    setInterval(() => {
+      const defending = drones.some(d => d.type === 'defender' && d.status === 'flying');
+      if (defending || Math.random() < 0.45) spawnIntruder();
+    }, 7000);
 
-    el.btnSpawnWave.addEventListener('click', ()=>{ const n = parseInt(el.customDroneNumber.value,10) || 6; spawnWave(n); });
-    el.btnNewDrone.addEventListener('click', ()=>{ const type = el.newDroneType.value || 'explorer'; addDrone(type.charAt(0).toUpperCase()+type.slice(1)+'-'+(drones.length+1), type, { autoLaunch: el.autoPilot.checked }); });
-    el.btnToggleTrails.addEventListener('click', ()=>{ trailsEnabled = !trailsEnabled; el.btnToggleTrails.textContent = trailsEnabled ? 'Toggle Trails' : 'Show Trails'; });
-    el.btnCmdReturn.addEventListener('click', ()=>{ if(selected) recallDrone(selected.id); });
-    el.btnRecallAll.addEventListener('click', ()=>{ recallAllDrones(); });
-
-    // intruder spawns only
-    setInterval(()=>{ if(Math.random()<0.12) spawnIntruder(); }, 4000);
-
-    // init fleet
     function initialFleet(){
-      if(!mapSize.w || !mapSize.h) resizeMapCanvas();
-      const centerX = mapSize.w/2, centerY = mapSize.h/2;
-      addDrone('Scout-01','scout',{x:centerX-24,y:centerY-8});
-      addDrone('Explorer-01','explorer',{x:centerX+24,y:centerY-8});
-      addDrone('Collector-01','collector',{x:centerX-24,y:centerY+28});
-      addDrone('Defender-01','defender',{x:centerX+24,y:centerY+28});
-      drones.forEach(d=>{ d.status='idle'; d.waypoints=[]; d.vx=d.vy=d.targetVx=d.targetVy=0; });
-      renderList(); renderMap(); log('Fleet initialized and docked at ship');
+      resizeMapCanvas();
+      ['scout','explorer','collector','defender'].forEach((type, i) => {
+        const name = type.charAt(0).toUpperCase() + type.slice(1) + '-01';
+        addDrone(name, type);
+      });
+      drones.forEach(d => { d.status = 'idle'; d.waypoints = []; d.vx = d.vy = d.targetVx = d.targetVy = 0; });
+      layoutBay();
+      syncFleet();
+      renderMap();
+      renderCamera();
+      log('Fleet initialized and docked at the ship');
     }
-
-    function loop(){ step(); requestAnimationFrame(loop); }
-    function init(){ resizeMapCanvas(); initialFleet(); lastFrame = now(); requestAnimationFrame(loop); }
+    function loop(t){ step(t); requestAnimationFrame(loop); }
+    function init(){ resizeMapCanvas(); initialFleet(); lastFrame = performance.now(); requestAnimationFrame(loop); }
     window.addEventListener('load', init);
-
+    window.droneDeck = {
+      state: () => ({
+        sector: readSector(),
+        drones: drones.map(d => ({ id: d.id, name: d.name, type: d.type, status: d.status, battery: d.battery, cargo: (d.cargo || []).length })),
+        pois: pointsOfInterest.map(p => ({ type: p.type, scanned: !!p.scanned, items: p.items ? p.items.length : 0 })),
+        intruders: intruders.length
+      })
+    };
   })();
   </script>
 </body>

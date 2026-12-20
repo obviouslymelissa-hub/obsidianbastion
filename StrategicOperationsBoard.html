@@ -34,6 +34,7 @@
     }
     .header-inner{max-width:var(--content-max);margin:0 auto;display:flex;align-items:center;gap:14px;justify-content:space-between;padding:6px 4px}
     .header-text h1{margin:0;font-size:1.25rem;font-weight:800;letter-spacing:1.2px}
+    a.header-home,a.header-home:hover,a.header-home:focus,a.header-home:visited{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none !important}
     .header-text h2{margin:4px 0 0 0;color:var(--text-muted);font-weight:700;font-size:0.95rem}
 
     /* Main layout: single content column (no sidebar) */
@@ -191,18 +192,18 @@
 <body>
   <header>
     <div class="header-inner" role="banner" aria-label="Obsidian Bastion header">
-      <div style="display:flex;align-items:center;gap:12px">
+      <a href="index.html" class="header-home" aria-label="Obsidian Bastion home">
         <div style="width:56px;height:56px;border-radius:8px;background:linear-gradient(135deg,rgba(127,240,223,0.04),transparent);display:flex;align-items:center;justify-content:center">
-          <img src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/StrOpBoard.png" alt="Strategic Operations Board emblem" style="width:36px;height:36px;display:block">
+          <img src="images/StrOpBoard.png" alt="" style="width:36px;height:36px;display:block">
         </div>
-        <div class="header-text" aria-hidden="false">
+        <div class="header-text">
           <h1 id="siteTitle">Obsidian Bastion</h1>
           <h2>Strategic Operations Board — Transmissions</h2>
         </div>
-      </div>
+      </a>
 
       <div style="display:flex;align-items:center;gap:10px">
-        <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/index.html" class="btn" aria-label="Return to Vessel Profile">← Return</a>
+        <a href="index.html" class="btn" aria-label="Return to Command Hub">← Return to Command Hub</a>
       </div>
     </div>
   </header>
@@ -284,7 +285,7 @@ For her steadfast care, her daily presence despite the distance, and the light s
 
   <footer style="text-align:center;color:var(--text-muted);padding:24px 0 40px;border-top:1px solid var(--border);margin-top:18px;font-style:italic">
     <div style="margin-bottom:12px">
-      <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/index.html" style="color:var(--accent);text-decoration:none;font-weight:600">Vessel Profile</a>
+      <a href="index.html" style="color:var(--accent);text-decoration:none;font-weight:600">Vessel Profile</a>
     </div>
     &copy; 2026 - Turning Imagination Into Galactic Frontiers.
   </footer>
