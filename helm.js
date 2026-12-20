@@ -120,19 +120,33 @@ if (canvas && fx) {
   }
   document.getElementById('helmSound').addEventListener('click', () => setSound(!soundOn));
 
+  function paintReadout(){
+    if (!readout) return;
+    readout.innerHTML = '<strong style="color:#7ef0df">GEAR ' + (gear + 1) + '</strong> ' + GEARS[gear].name +
+      '<br>HDG ' + headingText(velX, velY) +
+      '<br>SPD ' + Math.hypot(velX, velY).toFixed(0) + ' / ' + GEARS[gear].speed;
+  }
   function shiftGear(dir){
     const next = gear + dir;
     if (next < 0 || next >= GEARS.length) return;
     gear = next;
+    const mag = Math.hypot(velX, velY);
+    const cap = GEARS[gear].speed;
+    if (mag > cap && mag > 0) {
+      velX = velX / mag * cap;
+      velY = velY / mag * cap;
+    }
+    paintReadout();
     if (soundOn) {
       ensureAudio();
       const blip = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       blip.type = 'sine';
       blip.frequency.value = dir > 0 ? 280 : 168;
-      g.gain.value = 0.05;
+      g.gain.setValueAtTime(0.16, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
       blip.connect(g); g.connect(audioCtx.destination);
-      blip.start(); blip.stop(audioCtx.currentTime + 0.12);
+      blip.start(); blip.stop(audioCtx.currentTime + 0.2);
     }
   }
   document.getElementById('gearUp').addEventListener('click', () => shiftGear(1));
@@ -147,10 +161,17 @@ if (canvas && fx) {
     btn.addEventListener('pointerleave', up);
   });
 
+  function typingInField(){
+    const el = document.activeElement;
+    if (!el) return false;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+  }
   window.addEventListener('keydown', e => {
     if (mode !== 'helm') return;
+    if (typingInField()) return;
     const k = e.key.toLowerCase();
-    if (['arrowup','arrowdown','w','a','s','d'].includes(k) || ['arrowup','arrowdown'].includes(e.key.toLowerCase())) e.preventDefault();
+    if (['arrowup','arrowdown','w','a','s','d'].includes(k)) e.preventDefault();
     if (e.repeat && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || k === 'm')) return;
     if (k === 'm') { setSound(!soundOn); return; }
     if (e.key === 'ArrowUp') { shiftGear(1); return; }
@@ -194,12 +215,83 @@ if (canvas && fx) {
       camY += (posY - camY) * Math.min(1, dt * 4);
       if (soundOn && gain && audioCtx) {
         const moving = Math.hypot(velX, velY) > 15;
-        gain.gain.setTargetAtTime(moving ? 0.03 + gear * 0.008 : 0, audioCtx.currentTime, 0.1);
+        gain.gain.setTargetAtTime(moving ? 0.1 + gear * 0.015 : 0, audioCtx.currentTime, 0.1);
         if (osc) osc.frequency.setTargetAtTime(220 - gear * 28, audioCtx.currentTime, 0.15);
       }
       drawHelm();
     }
     requestAnimationFrame(loop);
+  }
+
+  function cellHash(ix, iy){
+    let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return (n ^ (n >>> 16)) >>> 0;
+  }
+  function drawInfiniteSpace(){
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const gap = 72;
+    const x0 = Math.floor((camX - w) / gap) - 1;
+    const y0 = Math.floor((camY - h) / gap) - 1;
+    const x1 = Math.floor((camX + w) / gap) + 1;
+    const y1 = Math.floor((camY + h) / gap) + 1;
+    for (let gx = x0; gx <= x1; gx++) {
+      for (let gy = y0; gy <= y1; gy++) {
+        const hsh = cellHash(gx, gy);
+        if ((hsh & 3) === 0) continue;
+        const px = gx * gap + (hsh % 54);
+        const py = gy * gap + ((hsh >>> 8) % 54);
+        ctx.globalAlpha = 0.35 + (hsh % 50) / 120;
+        ctx.fillStyle = (hsh & 32) ? '#b8f0eb' : '#ffffff';
+        ctx.fillRect(px, py, 0.7 + (hsh % 4) * 0.45, 0.7 + (hsh % 4) * 0.45);
+      }
+    }
+    ctx.globalAlpha = 1;
+    const cell = 780;
+    const c0x = Math.floor((camX - w) / cell) - 1;
+    const c0y = Math.floor((camY - h) / cell) - 1;
+    const c1x = Math.floor((camX + w) / cell) + 1;
+    const c1y = Math.floor((camY + h) / cell) + 1;
+    for (let cx = c0x; cx <= c1x; cx++) {
+      for (let cy = c0y; cy <= c1y; cy++) {
+        const hsh = cellHash(cx + 40, cy - 17);
+        if ((hsh % 5) !== 0) continue;
+        const px = cx * cell + 120 + (hsh % 480);
+        const py = cy * cell + 120 + ((hsh >>> 7) % 480);
+        if (Math.hypot(px - 1000, py - 700) < 1180) continue;
+        const kind = hsh % 4;
+        const hue = hsh % 360;
+        ctx.save();
+        ctx.translate(px, py);
+        if (kind === 0) {
+          ctx.fillStyle = 'hsla(' + hue + ',70%,62%,0.95)';
+          ctx.beginPath(); ctx.arc(0, 0, 10 + (hsh % 14), 0, Math.PI * 2); ctx.fill();
+        } else if (kind === 1) {
+          ctx.fillStyle = 'hsla(' + hue + ',65%,68%,0.95)';
+          ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,236,196,0.85)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(0, 0, 30, 10, -0.5, 0, Math.PI * 2); ctx.stroke();
+        } else if (kind === 2) {
+          const neb = ctx.createRadialGradient(0, 0, 4, 0, 0, 70);
+          neb.addColorStop(0, 'hsla(' + hue + ',80%,70%,0.45)');
+          neb.addColorStop(1, 'hsla(' + hue + ',80%,50%,0)');
+          ctx.fillStyle = neb;
+          ctx.beginPath(); ctx.arc(0, 0, 70, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.strokeStyle = 'hsla(' + ((hue + 40) % 360) + ',90%,70%,0.9)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = i / 6 * Math.PI * 2;
+            const rad = i % 2 ? 8 : 16;
+            ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          ctx.closePath(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
   }
 
   function drawHelm(){
@@ -209,12 +301,7 @@ if (canvas && fx) {
     ctx.fillRect(0, 0, w, h);
     ctx.save();
     ctx.translate(w / 2 - camX, h / 2 - camY);
-    for (let i = 0; i < 80; i++) {
-      const sx = ((i * 137) % 2000) - 200;
-      const sy = ((i * 89) % 1400) - 200;
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      ctx.fillRect(sx, sy, 1.5, 1.5);
-    }
+    drawInfiniteSpace();
     const sys = currentSystem();
     near = null;
     if (sys) {
@@ -254,8 +341,7 @@ if (canvas && fx) {
     ctx.restore();
     ctx.restore();
 
-    readout.innerHTML = '<strong style="color:#7ef0df">GEAR ' + (gear + 1) + '</strong> ' + GEARS[gear].name +
-      '<br>HDG ' + headingText(velX, velY) + '<br>SPD ' + Math.hypot(velX, velY).toFixed(0);
+    paintReadout();
     const esc = s => String(s || '').replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c]));
     const nearId = near && near.id;
     if (nearId && nearId !== inspect.dataset.planet) {
@@ -292,13 +378,27 @@ if (canvas && fx) {
       o.frequency.setValueAtTime(modeName === 'hyper' ? 150 : modeName === 'warp' ? 90 : 180, actx.currentTime);
       o.frequency.linearRampToValueAtTime(modeName === 'regular' ? 140 : 40, actx.currentTime + 1);
       g.gain.setValueAtTime(0.0001, actx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.05, actx.currentTime + 0.05);
-      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + (modeName === 'hyper' ? 0.55 : 1.3));
+      const hold = modeName === 'regular' ? 1.5 : 2.7;
+      g.gain.exponentialRampToValueAtTime(0.18, actx.currentTime + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + hold);
       o.connect(filter); filter.connect(g); g.connect(actx.destination);
       o.start();
-      o.stop(actx.currentTime + 1.4);
+      o.stop(actx.currentTime + hold + 0.05);
+      const chimeAt = actx.currentTime + Math.max(0.2, hold - 0.35);
+      [196, 262].forEach((freq, i) => {
+        const ch = actx.createOscillator();
+        const cg = actx.createGain();
+        ch.type = 'sine';
+        ch.frequency.value = freq;
+        cg.gain.setValueAtTime(0.0001, chimeAt + i * 0.12);
+        cg.gain.exponentialRampToValueAtTime(0.14, chimeAt + i * 0.12 + 0.03);
+        cg.gain.exponentialRampToValueAtTime(0.0001, chimeAt + i * 0.12 + 0.35);
+        ch.connect(cg); cg.connect(actx.destination);
+        ch.start(chimeAt + i * 0.12);
+        ch.stop(chimeAt + i * 0.12 + 0.4);
+      });
     } catch (e) {}
-    const duration = reduce ? 200 : (modeName === 'hyper' ? 650 : modeName === 'warp' ? 1300 : 1500);
+    const duration = reduce ? 200 : (modeName === 'hyper' ? 2600 : modeName === 'warp' ? 2900 : 1600);
     const start = performance.now();
     return new Promise(resolve => {
       function paint(now){

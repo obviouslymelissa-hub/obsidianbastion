@@ -161,6 +161,7 @@
     let mapSize = { w: 800, h: 520 };
     let lastFrame = performance.now();
     let lastFleetPaint = 0;
+    let quietLabels = false;
 
     function generateId(){ return 'd-' + Math.random().toString(36).slice(2, 9); }
     function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
@@ -223,7 +224,7 @@
       if (!d) return '—';
       if (d.status === 'dead') return 'dead';
       if ((d.cargo || []).length && (d.status === 'flying' || d.status === 'returning')) return 'hauling';
-      if (d.status === 'idle' && d.battery < 100) return 'charging';
+      if (d.status === 'idle') return 'docked';
       return d.status;
     }
     function pipColor(d){
@@ -256,7 +257,7 @@
             '</div>';
           el.droneList.appendChild(tile);
         }
-        const meta = d.type + ' • ' + displayStatus(d) + ' • ' + Math.round(d.battery) + '%' + ((d.cargo && d.cargo.length) ? ' • haul ' + d.cargo.length : '');
+        const meta = d.type + ' • ' + displayStatus(d) + ((d.cargo && d.cargo.length) ? ' • haul ' + d.cargo.length : '');
         const metaEl = tile.querySelector('[data-role="meta"]');
         const nameEl = tile.querySelector('[data-role="name"]');
         if (nameEl.textContent !== d.name) nameEl.textContent = d.name;
@@ -276,7 +277,8 @@
       el.selectedDroneName.textContent = d.name;
       el.sel_type.textContent = d.type;
       el.sel_status.textContent = displayStatus(d);
-      el.sel_batt.textContent = Math.round(d.battery) + '%';
+      const battText = Math.round(d.battery) + '%';
+      if (el.sel_batt.textContent !== battText) el.sel_batt.textContent = battText;
       el.sel_alt.textContent = Math.round(d.alt) + ' m';
       el.sel_spd.textContent = Math.hypot(d.vx, d.vy).toFixed(0) + ' px/s';
       el.sel_cargo.textContent = (d.cargo && d.cargo.length) ? (d.cargo.length + ' item' + (d.cargo.length === 1 ? '' : 's')) : 'empty';
@@ -548,8 +550,10 @@
       const w = c.measureText(label).width;
       c.fillStyle = 'rgba(0,0,0,0.55)';
       c.fillRect(d.x - w / 2 - 4, d.y - 28, w + 8, 14);
-      c.fillStyle = '#f4fbff';
-      c.fillText(label, d.x - w / 2, d.y - 17);
+      if (!(quietLabels && d.id !== selectedId)) {
+        c.fillStyle = '#f4fbff';
+        c.fillText(label, d.x - w / 2, d.y - 17);
+      }
     }
 
     function drawPoi(c, poi, t){
@@ -679,13 +683,16 @@
       camCtx.translate(w / 2, h / 2 - 8);
       camCtx.scale(2.3, 2.3);
       camCtx.translate(-d.x, -d.y);
+      quietLabels = true;
       drawWorld(camCtx);
+      quietLabels = false;
       camCtx.restore();
       camCtx.fillStyle = 'rgba(0,0,0,0.55)';
       camCtx.fillRect(0, h - 28, w, 28);
       camCtx.fillStyle = '#e8fbff';
       camCtx.font = '12px system-ui, sans-serif';
-      camCtx.fillText(d.name + '  ' + displayStatus(d) + '  ' + Math.round(d.battery) + '%  ' + Math.hypot(d.vx, d.vy).toFixed(0) + ' px/s', 8, h - 10);
+      const camLine = d.name + '  ' + displayStatus(d) + '  ' + Math.round(Math.hypot(d.vx, d.vy)) + ' px/s';
+      camCtx.fillText(camLine, 8, h - 10);
       camCtx.strokeStyle = 'rgba(79,209,197,0.85)';
       camCtx.strokeRect(w / 2 - 16, h / 2 - 22, 32, 32);
     }

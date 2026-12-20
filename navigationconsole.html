@@ -68,12 +68,26 @@
     .mode-toggle button.active{ box-shadow:0 0 0 2px rgba(79,209,197,0.45); }
     #helmHud{ display:none; position:absolute; inset:0; z-index:5; pointer-events:none; }
     #helmHud.on{ display:block; }
-    #helmInspect{ position:absolute; left:12px; bottom:12px; max-width:280px; background:rgba(8,14,22,0.88); border:1px solid rgba(79,209,197,0.3); border-radius:10px; padding:10px; pointer-events:auto; }
-    .pad, .gearpad{ position:absolute; bottom:12px; display:grid; gap:6px; pointer-events:auto; }
-    .pad{ left:12px; grid-template-columns: repeat(3, 42px); }
-    .pad button, .gearpad button{ background:rgba(8,16,24,0.85); color:var(--accent); border:1px solid rgba(79,209,197,0.35); border-radius:8px; padding:8px; font-weight:800; }
-    .pad button[data-k="w"]{ grid-column:2; }
-    .gearpad{ right:12px; }
+    #helmHud:not(.on) .pad,
+    #helmHud:not(.on) .gearpad{ display:none !important; }
+    #helmInspect{ position:absolute; left:12px; top:58px; max-width:260px; background:rgba(8,14,22,0.88); border:1px solid rgba(79,209,197,0.3); border-radius:10px; padding:10px; pointer-events:auto; }
+    .pad, .gearpad{ position:absolute; bottom:12px; pointer-events:auto; }
+    .pad{
+      left:12px;
+      display:grid;
+      grid-template-columns: 46px 46px 46px;
+      grid-template-rows: 46px 46px 46px;
+      gap:4px;
+      justify-items:center;
+      align-items:center;
+    }
+    .pad button, .gearpad button{ background:rgba(8,16,24,0.85); color:var(--accent); border:1px solid rgba(79,209,197,0.35); border-radius:8px; padding:8px; font-weight:800; width:46px; height:46px; }
+    .pad button[data-k="w"]{ grid-column:2; grid-row:1; }
+    .pad button[data-k="a"]{ grid-column:1; grid-row:2; }
+    .pad button[data-k="d"]{ grid-column:3; grid-row:2; }
+    .pad button[data-k="s"]{ grid-column:2; grid-row:3; }
+    .gearpad{ right:12px; display:flex; flex-direction:column; gap:6px; }
+    .gearpad button{ width:auto; height:auto; min-width:108px; }
     #helmReadout{ position:absolute; top:12px; right:12px; background:rgba(8,14,22,0.8); border:1px solid rgba(79,209,197,0.25); border-radius:10px; padding:8px 10px; font-size:12px; color:var(--text-muted); }
 
     .status-banner{ padding:8px 12px; margin-bottom:12px; border-radius:8px; background:rgba(0,0,0,0.2); color:var(--muted); }
@@ -163,10 +177,10 @@
         <div id="helmReadout">Helm</div>
         <div id="helmInspect" hidden></div>
         <div class="pad" aria-label="Flight pad">
-          <button type="button" data-k="w">▲</button>
-          <button type="button" data-k="a">◀</button>
-          <button type="button" data-k="s">▼</button>
-          <button type="button" data-k="d">▶</button>
+          <button type="button" data-k="w" aria-label="Forward">▲</button>
+          <button type="button" data-k="a" aria-label="Left">◄</button>
+          <button type="button" data-k="d" aria-label="Right">►</button>
+          <button type="button" data-k="s" aria-label="Back">▼</button>
         </div>
         <div class="gearpad">
           <button type="button" id="gearUp">Gear up</button>

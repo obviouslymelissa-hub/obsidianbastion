@@ -449,7 +449,7 @@ async function travelToCurrent(mode = 'regular'){
   const fx = (typeof window.playTravelCinematic === 'function') ? window.playTravelCinematic(mode || 'regular', destName || 'destination') : null;
   if(mode === 'warp' || mode === 'hyper'){
     if(fx) await fx;
-    opts.duration = mode === 'hyper' ? 320 : 480;
+    opts.duration = mode === 'hyper' ? 2600 : 2900;
     await animateShipToLarge(target.x, target.y, opts, (p)=> updateOverallStatus(`In transit… ${Math.round(p*100)}%`, p));
   } else {
     opts.duration = 1500;

@@ -592,7 +592,7 @@
         "Check scrubber filter status and replace if saturated.",
         "Verify scrubber power supply and control signals.",
         "Run scrubber self-test and monitor for normal cycling.",
-        "Schedule maintenance if irregularities persist."
+        "Flush coolant loop and rerun the scrubber cycle."
       ],
       "Life support nominal (no issues detected).": [
         "No action required — subsystem nominal. Continue routine monitoring."
@@ -609,12 +609,12 @@
         "Run a battery health diagnostic.",
         "Switch non-critical loads to auxiliary or reduce demand.",
         "Attempt a controlled recharge cycle and monitor temperature.",
-        "Plan replacement if capacity has degraded beyond safe margins."
+        "Reroute auxiliary bus and hold a controlled recharge."
       ],
       "Auxiliary generator offline.": [
         "Attempt a remote restart of the generator.",
         "Check fuel/auxiliary resource levels and ignition systems.",
-        "If remote restart fails, dispatch maintenance or switch load to primary."
+        "If restart fails, reroute the load onto the primary bus."
       ],
       "Power system nominal (no issues detected).": [
         "No action required — subsystem nominal. Continue routine monitoring."
@@ -625,7 +625,7 @@
         "Monitor integrity trend for further decline.",
         "Redistribute power to shield emitters if allowed.",
         "Inspect for recent impacts or external stress to the hull.",
-        "Schedule a full shield diagnostic sweep."
+        "Cycle deflector harmonics and log the new integrity."
       ],
       "Minor field distortion detected.": [
         "Run field calibration routine.",
@@ -686,7 +686,7 @@
         "Check drone bay power feed and interlocks.",
         "Attempt remote reboot of drone bay controllers.",
         "Verify drone launch rails are unobstructed.",
-        "If hardware failure suspected, schedule engineering inspection."
+        "If the bay stays dark, re-seat the drone bay power relay."
       ],
       "Countermeasure dispenser malfunctioning.": [
         "Run dispenser cycle test and clear any jams.",
@@ -706,7 +706,7 @@
       "Primary weapon capacitor charging fault.": [
         "Check capacitor bank voltages and charge controller logs.",
         "Isolate the affected bank and attempt a controlled recharge.",
-        "Schedule replacement of degraded capacitor modules."
+        "Purge the plasma manifold and isolate the weak capacitor bank."
       ],
       "Turret servo misalignment on port side.": [
         "Run turret alignment routine and recalibrate servos.",
@@ -742,7 +742,7 @@
 
       // Thermal Control
       "Heat exchanger fouling detected.": [
-        "Increase blowdown temporarily and schedule cleaning of heat exchangers.",
+        "Flush the heat exchanger and watch the temperature delta.",
         "Check inlet/outlet temperature deltas and log for trends."
       ],
       "Coolant pump RPM outside expected range.": [
@@ -761,15 +761,15 @@
       "Micrometeorite puncture detected at sector 4A.": [
         "Log location and monitor pressure differential.",
         "Apply emergency patch if available and announce to crew.",
-        "Schedule EVA or remote repair depending on severity."
+        "Seal the puncture with an internal patch and recheck pressure."
       ],
       "Composite layer delamination trend.": [
         "Reduce stress loads in affected area and plan inspection.",
-        "Schedule detailed structural analysis."
+        "Recalibrate hull strain sensors and compare the new trace."
       ],
       "Armor plating microfractures detected.": [
         "Localize and reinforce plating; avoid high-load maneuvers.",
-        "Plan replacement during next maintenance window."
+        "Re-seat the fractured plate and bond a field patch."
       ],
       "Hull Integrity nominal (no issues detected).": [
         "No action required — subsystem nominal. Continue routine monitoring."
@@ -783,7 +783,7 @@
       ],
       "Artificial gravity emitters out of phase.": [
         "Resync emitter clocks and monitor phase error correction.",
-        "Schedule emitter maintenance if resync fails."
+        "If resync fails, reroute the deck to the backup emitter pair."
       ],
       "Local micro-gravity pocket reported.": [
         "Mark affected region and caution crew.",
@@ -1056,7 +1056,22 @@
       const recs = recommendations[errorText] || null;
 
       if (recs && recs.length > 0) {
-        recommendationList.innerHTML = recs.map(r => `<li>${r}</li>`).join('');
+        recommendationList.innerHTML = '';
+        recs.forEach((r, i) => {
+          const li = document.createElement('li');
+          li.style.listStyle = 'none';
+          const label = document.createElement('label');
+          label.style.display = 'flex';
+          label.style.gap = '8px';
+          label.style.alignItems = 'flex-start';
+          const box = document.createElement('input');
+          box.type = 'checkbox';
+          if (i === 0) box.dataset.resolves = '1';
+          label.appendChild(box);
+          label.appendChild(document.createTextNode(r));
+          li.appendChild(label);
+          recommendationList.appendChild(li);
+        });
         recommendationsSection.style.display = 'block';
         escalationAdded = false;
       } else {
@@ -1121,6 +1136,11 @@
     // Fix button behavior (attempt)
     fixBtn.addEventListener('click', () => {
       if (!selectedArea || !currentError || fixBtn.disabled) return;
+      const picked = recommendationList.querySelectorAll('input[type="checkbox"]:checked');
+      if (!picked.length) {
+        diagnosticsStatus.textContent = 'Select at least one recommended action.';
+        return;
+      }
       appendLog(`Recalibrating ${selectedArea} — ${currentError}`);
       fixBtn.disabled = true;
       let bar = document.getElementById('fixSweep');
@@ -1139,7 +1159,8 @@
     });
 
     function finishFix() {
-      const success = Math.random() > 0.28;
+      const picked = recommendationList.querySelectorAll('input[type="checkbox"]:checked');
+      const success = Array.from(picked).some(box => box.dataset.resolves === '1');
       const root = getComputedStyle(document.documentElement);
       const danger = root.getPropertyValue('--danger').trim() || '#ff6b6b';
       const successColor = root.getPropertyValue('--success').trim() || '#4ade80';

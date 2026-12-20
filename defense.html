@@ -210,22 +210,33 @@
       shieldFill.style.background = pct < 30 ? 'linear-gradient(90deg,#ff6b6b,#ff9a7a)' : 'linear-gradient(90deg,#4fd1c5,#1fb6a5)';
     }
 
+    function shipPoint(){
+      return { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 };
+    }
     function spawnThreat(kind){
       const w = canvas.clientWidth, h = canvas.clientHeight;
+      const center = shipPoint();
       const hostile = kind === 'hostile';
-      const r = hostile ? 16 : (10 + Math.random() * 16);
-      const speed = (alertLevel === 'red' ? 90 : 48) + Math.random() * (hostile ? 40 : 30);
+      const missile = kind === 'missile';
+      const r = missile ? 6 : hostile ? 16 : (10 + Math.random() * 16);
+      const speed = missile ? 150 : (alertLevel === 'red' ? 90 : 48) + Math.random() * (hostile ? 40 : 30);
+      const edge = Math.floor(Math.random() * 4);
+      let x = w / 2, y = -r;
+      if (edge === 0) { x = Math.random() * w; y = -r - 6; }
+      else if (edge === 1) { x = w + r + 6; y = Math.random() * h; }
+      else if (edge === 2) { x = Math.random() * w; y = h + r + 6; }
+      else { x = -r - 6; y = Math.random() * h; }
+      const dx = center.x - x, dy = center.y - y;
+      const dist = Math.hypot(dx, dy) || 1;
       threats.push({
         id: Math.random().toString(36).slice(2, 7),
-        kind: hostile ? 'hostile' : 'asteroid',
-        x: 30 + Math.random() * (w - 60),
-        y: -r - 8,
-        r: r,
-        vy: speed,
-        vx: (Math.random() - 0.5) * 24,
-        spin: Math.random() * 6,
-        rot: Math.random() * 6,
-        hp: hostile ? 2 : (r > 18 ? 2 : 1)
+        kind: missile ? 'missile' : hostile ? 'hostile' : 'asteroid',
+        x: x, y: y, r: r,
+        vx: dx / dist * speed,
+        vy: dy / dist * speed,
+        spin: Math.random() * 4,
+        rot: Math.atan2(dy, dx),
+        hp: missile ? 1 : hostile ? 2 : (r > 18 ? 2 : 1)
       });
     }
 
@@ -288,13 +299,12 @@
       }
     }
 
-    function fireAt(target, manual){
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      const sy = h * 0.78;
+    function fireToward(tx, ty, manual){
+      const origin = shipPoint();
       bolts.push({
-        x: w / 2, y: sy - 10,
-        tx: target.x, ty: target.y,
-        target: target,
+        x: origin.x, y: origin.y,
+        tx: tx, ty: ty,
+        target: hitTest(tx, ty),
         manual: manual,
         life: 0
       });
@@ -314,8 +324,7 @@
       if (rebooting) return;
       const rect = canvas.getBoundingClientRect();
       const x = ev.clientX - rect.left, y = ev.clientY - rect.top;
-      const hit = hitTest(x, y);
-      if (hit) fireAt(hit, true);
+      fireToward(x, y, true);
     });
 
     document.getElementById('autoFire').addEventListener('change', e => { autoTarget = e.target.checked; log(autoTarget ? 'Helper turret online' : 'Helper turret off'); });
@@ -335,7 +344,7 @@
     });
 
     function drawShip(w, h){
-      const x = w / 2, y = h * 0.78;
+      const x = w / 2, y = h / 2;
       const pct = shields / 100;
       ctx.beginPath();
       ctx.strokeStyle = pct > 0.35 ? 'rgba(79,209,197,0.9)' : 'rgba(255,120,100,0.9)';
@@ -360,6 +369,11 @@
         ctx.fillStyle = '#ff5d6c';
         ctx.beginPath();
         ctx.moveTo(14, 0); ctx.lineTo(-10, 8); ctx.lineTo(-4, 0); ctx.lineTo(-10, -8); ctx.closePath();
+        ctx.fill();
+      } else if (t.kind === 'missile') {
+        ctx.fillStyle = '#ffd27a';
+        ctx.beginPath();
+        ctx.moveTo(12, 0); ctx.lineTo(-8, 4); ctx.lineTo(-8, -4); ctx.closePath();
         ctx.fill();
       } else {
         ctx.fillStyle = '#b7c0c8';
@@ -408,7 +422,7 @@
           spawnThreat('asteroid');
           nextSpawn = now + 1400;
         } else if (alertLevel === 'red' && wave && wave.spawned < wave.goal) {
-          spawnThreat(wave.spawned % 4 === 3 ? 'hostile' : 'asteroid');
+          spawnThreat(wave.spawned % 5 === 4 ? 'missile' : (wave.spawned % 3 === 2 ? 'hostile' : 'asteroid'));
           wave.spawned++;
           waveLabel.textContent = 'Wave ' + wave.killed + '/' + wave.goal;
           nextSpawn = now + 700;
@@ -419,8 +433,8 @@
         t.y += t.vy * dt;
         t.x += t.vx * dt;
         t.rot += t.spin * dt;
-        const shipY = h * 0.78;
-        if (!rebooting && Math.hypot(t.x - w / 2, t.y - shipY) < 62 + t.r * 0.4) {
+        const ship = shipPoint();
+        if (!rebooting && Math.hypot(t.x - ship.x, t.y - ship.y) < 62 + t.r * 0.4) {
           const dmg = Math.round(8 + t.r);
           shields = Math.max(0, shields - dmg);
           log((t.kind === 'hostile' ? 'Hostile' : 'Asteroid') + ' hit shields −' + dmg);
@@ -435,11 +449,11 @@
           }
         }
       });
-      threats = threats.filter(t => t.y < h + 40);
+      threats = threats.filter(t => t.x > -80 && t.x < w + 80 && t.y > -80 && t.y < h + 80);
 
       if (autoTarget && !rebooting && now > nextAuto && threats.length) {
         const active = threats.slice().sort((a, b) => b.y - a.y)[0];
-        fireAt(active, false);
+        fireToward(active.x, active.y, false);
         nextAuto = now + 900;
       }
 
@@ -452,10 +466,16 @@
         b.y += dy / dist * step;
         if (dist < 16 || b.life > 1.2) {
           b.done = true;
-          if (b.target && threats.includes(b.target)) {
-            b.target.hp -= 1;
+          let struck = (b.target && threats.includes(b.target)) ? b.target : null;
+          if (!struck) {
+            threats.forEach(t => {
+              if (!struck && Math.hypot(t.x - b.x, t.y - b.y) < t.r + 10) struck = t;
+            });
+          }
+          if (struck) {
+            struck.hp -= 1;
             sparks.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 180, color: '#fff' });
-            if (b.target.hp <= 0) destroyThreat(b.target, b.manual);
+            if (struck.hp <= 0) destroyThreat(struck, b.manual);
           }
         }
       });
@@ -476,7 +496,8 @@
         ctx.strokeStyle = 'rgba(126,240,223,0.95)';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(w / 2, h * 0.78);
+        const aim = shipPoint();
+        ctx.moveTo(aim.x, aim.y);
         ctx.lineTo(b.x, b.y);
         ctx.stroke();
       });
@@ -490,7 +511,7 @@
       if (scanning > 0) {
         ctx.strokeStyle = 'rgba(79,209,197,0.35)';
         ctx.beginPath();
-        ctx.arc(w / 2, h * 0.78, 40 + (1 - scanning / 1500) * Math.min(w, h) * 0.45, scanAngle, scanAngle + 1.2);
+        ctx.arc(w / 2, h / 2, 40 + (1 - scanning / 1500) * Math.min(w, h) * 0.4, scanAngle, scanAngle + 1.2);
         ctx.stroke();
       }
       if (rebooting) {
