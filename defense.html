@@ -156,21 +156,22 @@
     }
     window.addEventListener('resize', resize);
 
-    function tone(freq, dur, type, gain){
+    function tone(freq, dur, type, gain, drop){
       if (mute) return;
       try {
         audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const o = audioCtx.createOscillator();
         const g = audioCtx.createGain();
-        o.type = type || 'square';
-        o.type = 'sine';
+        o.type = 'triangle';
         const filter = audioCtx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.value = 520;
-        o.frequency.setValueAtTime(Math.min(freq, 360), audioCtx.currentTime);
-        g.gain.setValueAtTime(Math.min(gain || 0.62, 0.75), audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        filter.frequency.value = 900;
+        const now = audioCtx.currentTime;
+        o.frequency.setValueAtTime(Math.max(40, Math.min(freq, 900)), now);
+        if (drop) o.frequency.exponentialRampToValueAtTime(140, now + dur);
+        g.gain.setValueAtTime(Math.min(gain || 0.62, 0.8), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
         if (!audioCtx._boost) {
           const comp = audioCtx.createDynamicsCompressor();
           comp.threshold.value = -16;
@@ -301,7 +302,7 @@
         const s = 40 + Math.random() * 140;
         sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 400 + Math.random() * 200, color: color || '#ffe1a8' });
       }
-      tone(180 + Math.random() * 80, 0.18, 'sawtooth', 0.04);
+      tone(180 + Math.random() * 80, 0.18, 'triangle', 0.62);
     }
 
     function destroyThreat(t, manual){
@@ -327,7 +328,7 @@
         manual: manual,
         life: 0
       });
-      tone(manual ? 320 : 220, 0.07, 'sine', manual ? 0.04 : 0.025);
+      tone(manual ? 320 : 220, 0.07, 'triangle', manual ? 0.55 : 0.32, true);
     }
 
     function hitTest(x, y){
@@ -359,7 +360,7 @@
       scanning = 1500;
       scanResult.textContent = 'Radar sweep…';
       log('Scanning the sector');
-      tone(340, 0.2, 'sine', 0.04);
+      tone(340, 0.2, 'triangle', 0.50);
     });
 
     function drawShip(w, h){
@@ -468,7 +469,7 @@
             rebooting = true; rebootT = 0; shields = 0; threats = [];
             showBanner('Shields Down — Emergency Reboot!', 2800);
             log('Shields down. Emergency reboot started.');
-            tone(140, 0.4, 'sawtooth', 0.06);
+            tone(140, 0.4, 'triangle', 0.72);
             setAlert('green', { keepThreats: true });
           }
         }
