@@ -1103,7 +1103,20 @@ const SoundManager = (function(){
     g.gain.setValueAtTime(0.0001, now);
     g.gain.exponentialRampToValueAtTime(Math.max(0.001, gain), now + 0.03);
     g.gain.exponentialRampToValueAtTime(0.0001, now + duration/1000);
-    o.connect(filter); filter.connect(g); g.connect(ctx.destination);
+    if (!ctx._boost) {
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 8;
+      comp.ratio.value = 2.2;
+      comp.attack.value = 0.003;
+      comp.release.value = 0.18;
+      const master = ctx.createGain();
+      master.gain.value = 0.8;
+      comp.connect(master);
+      master.connect(ctx.destination);
+      ctx._boost = comp;
+    }
+    o.connect(filter); filter.connect(g); g.connect(ctx._boost);
     o.start(now);
     o.stop(now + duration/1000 + 0.02);
   }
@@ -1111,8 +1124,8 @@ const SoundManager = (function(){
   function startRedAlert(){
     stopAll();
     redInterval = setInterval(()=> {
-      beep(340, 196, 'sine', 0, 0.06);
-      setTimeout(()=> beep(260, 146, 'triangle', 0, 0.045), 380);
+      beep(340, 196, 'sine', 0, 0.62);
+      setTimeout(()=> beep(260, 146, 'triangle', 0, 0.55), 380);
     }, 1200);
     document.body.classList.add('red-alert');
   }
@@ -1120,8 +1133,8 @@ const SoundManager = (function(){
   function startEvac(){
     stopAll();
     evacInterval = setInterval(()=> {
-      beep(300, 174, 'sine', 0, 0.055);
-      setTimeout(()=> beep(240, 130, 'triangle', 0, 0.04), 420);
+      beep(300, 174, 'sine', 0, 0.6);
+      setTimeout(()=> beep(240, 130, 'triangle', 0, 0.55), 420);
     }, 1300);
     document.body.classList.add('evac');
     console.log('Evac started (using red-alert beep pattern)');

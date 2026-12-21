@@ -837,7 +837,7 @@
     const subsystemStates = {};
 
     // Simple beep generator using WebAudio
-    function beep(duration = 180, freq = 210, type = 'sine', volume = 0.03) {
+    function beep(duration = 180, freq = 210, type = 'sine', volume = 0.62) {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         const o = ctx.createOscillator();
@@ -848,9 +848,19 @@
         filter.type = 'lowpass';
         filter.frequency.value = 480;
         g.gain.value = volume;
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 8;
+        comp.ratio.value = 2.2;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.18;
+        const master = ctx.createGain();
+        master.gain.value = 0.8;
+        comp.connect(master);
+        master.connect(ctx.destination);
         o.connect(filter);
         filter.connect(g);
-        g.connect(ctx.destination);
+        g.connect(comp);
         o.start();
         setTimeout(() => { o.stop(); ctx.close(); }, duration);
       } catch (e) { /* ignore if audio not allowed */ }
@@ -951,7 +961,7 @@
         }, 1600);
 
         // light success beep (very subtle)
-        try { beep(160, 240, 'triangle', 0.03); } catch(e) {}
+        try { beep(160, 240, 'triangle', 0.6); } catch(e) {}
       } catch (e) {
         // fail silently if something goes wrong
       }
@@ -1154,7 +1164,7 @@
       const fill = bar.querySelector('i');
       fill.style.width = '0%';
       requestAnimationFrame(() => { fill.style.width = '100%'; });
-      try { beep(140, 196, 'sine', 0.03); } catch (e) {}
+      try { beep(140, 196, 'sine', 0.6); } catch (e) {}
       setTimeout(() => finishFix(), 1150);
     });
 

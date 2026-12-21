@@ -288,7 +288,7 @@ function renderMapLarge(destSystem, highlightedPlanet, customDest){
     let origin = bodyXY(destSys, 0, W, H, 0, twoSystem);
     origin = { x: anchors(destSys, W, H, 0, twoSystem).starX, y: anchors(destSys, W, H, 0, twoSystem).starY };
     if(savedCustom){
-      origin = bodyXY(originSystem, originSystem.planets.length, W, H, 0, twoSystem);
+      origin = getCoordsForCustom(originSystem, savedCustom, W, H, 0, twoSystem);
     } else if(loc && loc.planet && originSystem){
       const c = getPlanetCoordsLarge(originSystem, loc.planet, W, H, 0, twoSystem);
       if(c) origin = c;
@@ -330,9 +330,21 @@ function renderMapLarge(destSystem, highlightedPlanet, customDest){
   });
 }
 
+function clampInsideMap(pt, W, H){
+  const minX = Math.max(110, W * 0.20);
+  const maxX = Math.min(W - 110, W * 0.78);
+  const minY = 110;
+  const maxY = H - 110;
+  return {
+    x: Math.max(minX, Math.min(maxX, pt.x)),
+    y: Math.max(minY, Math.min(maxY, pt.y)),
+    starX: pt.starX,
+    starY: pt.starY
+  };
+}
 function getCoordsForCustom(sys, custom, W = MAP_W, H = MAP_H, sysIndex = 0, renderTwo = false){
-  if(!sys) return { x: 120, y: H/2 };
-  return bodyXY(sys, sys.planets.length, W, H, sysIndex, renderTwo);
+  if(!sys) return { x: Math.min(W * 0.5, W - 110), y: H/2 };
+  return clampInsideMap(bodyXY(sys, sys.planets.length, W, H, sysIndex, renderTwo), W, H);
 }
 
 function getPlanetCoordsLarge(sys, planetId, W = MAP_W, H = MAP_H, sysIndex = 0, renderTwo = false){

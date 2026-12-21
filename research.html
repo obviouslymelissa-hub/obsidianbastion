@@ -301,7 +301,10 @@
         <div id="collectedPanel" class="collected-panel" aria-label="Collected items from drones">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
             <h4 style="margin:0;color:var(--accent);font-weight:700">Collected from Drones</h4>
-            <button id="btnDestroyAllSamples" class="btn danger small" style="display:none;">Destroy All Samples</button>
+            <span style="display:flex;gap:8px;align-items:center">
+              <button id="btnResearchAll" class="btn small" type="button" style="display:none;">Research All</button>
+              <button id="btnDestroyAllSamples" class="btn danger small" style="display:none;">Destroy All Samples</button>
+            </span>
           </div>
           <div class="hint" style="margin-bottom:8px">Items collected by the drone deck will appear here. Click Research to move them to the Research Lab.</div>
           <div id="collectedList" class="collected-list">
@@ -417,6 +420,7 @@
     const itemCount = document.getElementById('itemCount');
     const btnMassDestroy = document.getElementById('btnMassDestroy');
     const btnDestroyAllSamples = document.getElementById('btnDestroyAllSamples');
+    const btnResearchAll = document.getElementById('btnResearchAll');
 
     const collectedListEl = document.getElementById('collectedList');
     const archiveListEl = document.getElementById('archiveList');
@@ -796,11 +800,13 @@
         p.textContent = 'No items collected yet.';
         collectedListEl.appendChild(p);
         if (btnDestroyAllSamples) btnDestroyAllSamples.style.display = 'none';
+        if (btnResearchAll) btnResearchAll.style.display = 'none';
         return;
       }
       
       // Show mass destroy button when there are items
       if (btnDestroyAllSamples) btnDestroyAllSamples.style.display = 'inline-block';
+      if (btnResearchAll) btnResearchAll.style.display = 'inline-block';
       
       activeCollected.forEach(ci => {
         const row = document.createElement('div');
@@ -821,14 +827,9 @@
 
     // Move collected item into research list and start automated research
     // Now shows a confirm/cancel modal before moving
-    window.researchCollectedItem = async function(colId) {
-      const idx = collected.findIndex(c => c.id === colId);
-      if(idx === -1) return;
-      const col = collected[idx];
-
-      const confirm = await showConfirm(`Move "${col.name || col.itemName || 'Unknown'}" into the Research Lab for analysis?`, 'Move to Research Lab');
-      if (!confirm) return;
-
+    function enqueueCollected(col) {
+      const idx = collected.findIndex(c => c.id === col.id);
+      if (idx === -1 || collected[idx].movedToResearch) return;
       // Determine category: prefer provided category, otherwise infer from name; if inference fails, assign random
       let category = col.category || col.type || 'Unknown';
       if (!category || category === 'Unknown') {
@@ -867,7 +868,23 @@
 
       // Start automated research process (simulate)
       simulateResearch(newItem.id);
+    }
+    window.researchCollectedItem = async function(colId) {
+      const idx = collected.findIndex(c => c.id === colId);
+      if(idx === -1) return;
+      const col = collected[idx];
+      const confirm = await showConfirm(`Move "${col.name || col.itemName || 'Unknown'}" into the Research Lab for analysis?`, 'Move to Research Lab');
+      if (!confirm) return;
+      enqueueCollected(col);
     };
+    window.researchAllCollected = function() {
+      const pending = collected.filter(c => !c.movedToResearch);
+      pending.forEach(enqueueCollected);
+      if (pending.length) flashNote('Research started on ' + pending.length + ' sample' + (pending.length === 1 ? '' : 's') + '.');
+    };
+    if (btnResearchAll) {
+      btnResearchAll.addEventListener('click', () => window.researchAllCollected());
+    }
 
     // Discard collected item directly from collected panel (confirm)
     window.discardCollectedItem = async function(colId) {

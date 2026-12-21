@@ -498,7 +498,8 @@
 
     const habitability = evaluateHabitability({tempF, tempC, pressure, comp, gravity, pType});
 
-    const planetLetter = String.fromCharCode(98 + Math.min(25, index));
+    const planetLetters = ['a','b','c','d','e','f','g','h'];
+    const planetLetter = planetLetters[Math.abs(index) % planetLetters.length];
     const planetCode = `${systemName.split('-')[0]}-${String(index).padStart(2,'0')}${planetLetter}`;
 
     return {

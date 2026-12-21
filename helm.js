@@ -109,7 +109,20 @@ if (canvas && fx) {
     osc.type = 'sawtooth';
     osc.frequency.value = 180;
     gain.gain.value = 0;
-    osc.connect(gain); gain.connect(audioCtx.destination);
+    if (!audioCtx._boost) {
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 8;
+      comp.ratio.value = 2.2;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.2;
+      const master = audioCtx.createGain();
+      master.gain.value = 0.8;
+      comp.connect(master);
+      master.connect(audioCtx.destination);
+      audioCtx._boost = comp;
+    }
+    osc.connect(gain); gain.connect(audioCtx._boost);
     osc.start();
   }
   function setSound(on){
@@ -143,9 +156,9 @@ if (canvas && fx) {
       const g = audioCtx.createGain();
       blip.type = 'sine';
       blip.frequency.value = dir > 0 ? 280 : 168;
-      g.gain.setValueAtTime(0.16, audioCtx.currentTime);
+      g.gain.setValueAtTime(0.62, audioCtx.currentTime);
       g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
-      blip.connect(g); g.connect(audioCtx.destination);
+      blip.connect(g); g.connect(audioCtx._boost || audioCtx.destination);
       blip.start(); blip.stop(audioCtx.currentTime + 0.2);
     }
   }
@@ -215,7 +228,7 @@ if (canvas && fx) {
       camY += (posY - camY) * Math.min(1, dt * 4);
       if (soundOn && gain && audioCtx) {
         const moving = Math.hypot(velX, velY) > 15;
-        gain.gain.setTargetAtTime(moving ? 0.1 + gear * 0.015 : 0, audioCtx.currentTime, 0.1);
+        gain.gain.setTargetAtTime(moving ? 0.55 + gear * 0.04 : 0, audioCtx.currentTime, 0.1);
         if (osc) osc.frequency.setTargetAtTime(220 - gear * 28, audioCtx.currentTime, 0.15);
       }
       drawHelm();
@@ -379,9 +392,16 @@ if (canvas && fx) {
       o.frequency.linearRampToValueAtTime(modeName === 'regular' ? 140 : 40, actx.currentTime + 1);
       g.gain.setValueAtTime(0.0001, actx.currentTime);
       const hold = modeName === 'regular' ? 1.5 : 2.7;
-      g.gain.exponentialRampToValueAtTime(0.18, actx.currentTime + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.7, actx.currentTime + 0.08);
       g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + hold);
-      o.connect(filter); filter.connect(g); g.connect(actx.destination);
+      const comp = actx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.ratio.value = 2.2;
+      const master = actx.createGain();
+      master.gain.value = 0.8;
+      comp.connect(master);
+      master.connect(actx.destination);
+      o.connect(filter); filter.connect(g); g.connect(comp);
       o.start();
       o.stop(actx.currentTime + hold + 0.05);
       const chimeAt = actx.currentTime + Math.max(0.2, hold - 0.35);
@@ -391,9 +411,9 @@ if (canvas && fx) {
         ch.type = 'sine';
         ch.frequency.value = freq;
         cg.gain.setValueAtTime(0.0001, chimeAt + i * 0.12);
-        cg.gain.exponentialRampToValueAtTime(0.14, chimeAt + i * 0.12 + 0.03);
+        cg.gain.exponentialRampToValueAtTime(0.62, chimeAt + i * 0.12 + 0.03);
         cg.gain.exponentialRampToValueAtTime(0.0001, chimeAt + i * 0.12 + 0.35);
-        ch.connect(cg); cg.connect(actx.destination);
+        ch.connect(cg); cg.connect(comp);
         ch.start(chimeAt + i * 0.12);
         ch.stop(chimeAt + i * 0.12 + 0.4);
       });

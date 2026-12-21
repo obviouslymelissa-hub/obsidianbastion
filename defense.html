@@ -169,9 +169,22 @@
         filter.type = 'lowpass';
         filter.frequency.value = 520;
         o.frequency.setValueAtTime(Math.min(freq, 360), audioCtx.currentTime);
-        g.gain.setValueAtTime(Math.min(gain || 0.04, 0.05), audioCtx.currentTime);
+        g.gain.setValueAtTime(Math.min(gain || 0.62, 0.75), audioCtx.currentTime);
         g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-        o.connect(filter); filter.connect(g); g.connect(audioCtx.destination);
+        if (!audioCtx._boost) {
+          const comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.value = -16;
+          comp.knee.value = 10;
+          comp.ratio.value = 2.5;
+          comp.attack.value = 0.003;
+          comp.release.value = 0.18;
+          const master = audioCtx.createGain();
+          master.gain.value = 0.78;
+          comp.connect(master);
+          master.connect(audioCtx.destination);
+          audioCtx._boost = comp;
+        }
+        o.connect(filter); filter.connect(g); g.connect(audioCtx._boost);
         o.start(); o.stop(audioCtx.currentTime + dur);
       } catch (e) {}
     }
@@ -203,6 +216,19 @@
       }
     }
 
+    function checkWaveClear(){
+      if (!wave || wave.cleared) return;
+      if (wave.spawned < wave.goal || threats.length > 0) return;
+      wave.cleared = true;
+      score += 300;
+      scoreEl.textContent = String(score);
+      awardSalvage({ kind: 'asteroid', r: 14 });
+      showBanner('Sector Clear!', 2600);
+      log('Sector clear — wave bonus and salvage awarded');
+      tone(220, 0.22, 'sine', 0.7);
+      setTimeout(() => tone(294, 0.3, 'sine', 0.65), 160);
+      setAlert('green', { keepThreats: false });
+    }
     function updateShieldUI(){
       const pct = Math.round(shields);
       shieldFill.style.width = pct + '%';
@@ -284,19 +310,12 @@
       scoreEl.textContent = String(score);
       boom(t.x, t.y, t.kind === 'hostile' ? '#ff8d7a' : '#d5dde6');
       if (Math.random() < 0.55) awardSalvage(t);
-      if (wave) {
+      if (wave && !t._counted) {
+        t._counted = true;
         wave.killed++;
-        waveLabel.textContent = 'Wave ' + wave.killed + '/' + wave.goal;
-        if (wave.killed >= wave.goal && threats.length === 0 && wave.spawned >= wave.goal) {
-          score += 300;
-          scoreEl.textContent = String(score);
-          showBanner('Sector Clear!', 2400);
-          log('Sector clear — wave bonus awarded');
-          tone(520, 0.12, 'square', 0.05);
-          setTimeout(() => tone(780, 0.18, 'square', 0.05), 120);
-          setAlert('green', { keepThreats: false });
-        }
+        waveLabel.textContent = 'Wave ' + Math.min(wave.killed, wave.goal) + '/' + wave.goal;
       }
+      checkWaveClear();
     }
 
     function fireToward(tx, ty, manual){
@@ -439,6 +458,11 @@
           shields = Math.max(0, shields - dmg);
           log((t.kind === 'hostile' ? 'Hostile' : 'Asteroid') + ' hit shields −' + dmg);
           boom(t.x, t.y, '#ffb4a8');
+          if (wave && !t._counted) {
+            t._counted = true;
+            wave.killed++;
+            waveLabel.textContent = 'Wave ' + Math.min(wave.killed, wave.goal) + '/' + wave.goal;
+          }
           threats = threats.filter(x => x !== t);
           if (shields <= 0 && !rebooting) {
             rebooting = true; rebootT = 0; shields = 0; threats = [];
@@ -449,7 +473,18 @@
           }
         }
       });
-      threats = threats.filter(t => t.x > -80 && t.x < w + 80 && t.y > -80 && t.y < h + 80);
+      const stillHere = [];
+      threats.forEach(t => {
+        const inside = t.x > -90 && t.x < w + 90 && t.y > -90 && t.y < h + 90;
+        if (inside) stillHere.push(t);
+        else if (wave && !t._counted) {
+          t._counted = true;
+          wave.killed++;
+        }
+      });
+      threats = stillHere;
+      if (wave) waveLabel.textContent = 'Wave ' + Math.min(wave.killed, wave.goal) + '/' + wave.goal;
+      checkWaveClear();
 
       if (autoTarget && !rebooting && now > nextAuto && threats.length) {
         const active = threats.slice().sort((a, b) => b.y - a.y)[0];
