@@ -243,9 +243,6 @@
 
     footer{margin-top:16px;color:var(--muted)}
 
-    #mainChart { width:100%; height:220px; }
-    #contentionChart, #packetChart { width:100%; height:140px; }
-
     @media (max-width:900px){
       .layout{grid-template-columns: 1fr; }
       .left{order:0; margin-bottom:16px}
@@ -394,17 +391,23 @@
       </div>
 
       <div class="card chart-wrap" aria-live="polite">
-        <canvas id="mainChart" height="220"></canvas>
+        <div class="chart-stage" style="position:relative;height:240px;width:100%;">
+          <canvas id="mainChart"></canvas>
+        </div>
       </div>
 
       <div class="card chart-wrap" style="display:flex;gap:12px;flex-wrap:wrap">
-        <div style="flex:1;min-width:240px">
+        <div style="flex: 1 1 260px; min-width: 0;">
           <h4 style="margin:0 0 8px 0;font-size:13px">Subsystem Contention</h4>
-          <canvas id="contentionChart" height="140"></canvas>
+          <div class="chart-stage" style="position:relative;height:160px;width:100%;">
+            <canvas id="contentionChart"></canvas>
+          </div>
         </div>
-        <div style="flex:1;min-width:240px">
+        <div style="flex: 1 1 260px; min-width: 0;">
           <h4 style="margin:0 0 8px 0;font-size:13px">Comms Integrity (last 1h)</h4>
-          <canvas id="packetChart" height="140"></canvas>
+          <div class="chart-stage" style="position:relative;height:160px;width:100%;">
+            <canvas id="packetChart"></canvas>
+          </div>
         </div>
       </div>
 
@@ -561,14 +564,6 @@
       data:{datasets:[{label:'Comms Integrity %', data: series.packetLoss, borderColor:'#ff6b8a', backgroundColor:'rgba(255,107,138,0.15)', tension:0.2, pointRadius:2, fill:true}]},
       options:{animation:false, parsing:false, responsive:true, maintainAspectRatio:false, scales:{x:{type:'linear', ticks:{display:false}}, y:{beginAtZero:true, max:15}}, plugins:{legend:{display:false}}}
     });
-    if (typeof ResizeObserver !== 'undefined') {
-      const chartObserver = new ResizeObserver(() => {
-        mainChart.resize();
-        contentionChart.resize();
-        packetChart.resize();
-      });
-      document.querySelectorAll('.chart-wrap').forEach(el => chartObserver.observe(el));
-    }
 
     // UI elements
     const cpuNowEl = document.getElementById('cpuNow');
