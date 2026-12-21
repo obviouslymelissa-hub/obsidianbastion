@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <title>Obsidian Bastion — Home</title>
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <style>
@@ -202,7 +203,9 @@
     /* Prevent the about-text from growing and creating space */
     .about .about-text { flex: 0 0 auto; min-width:0; }
     .about h3 { margin:0 0 6px 0;color:var(--accent);font-size:1.15rem }
-    .about p { margin:0;color:var(--text-muted);line-height:1.45 }
+    .about p { margin:10px 0 0;color:var(--text-muted);line-height:1.55 }
+    .about h3, .about h4 { letter-spacing: 0.3px; }
+    .about-chips { margin: 12px 0 8px; }
 
     /* detail chips — highlighted boxes for designation/registry/status/authority */
     .about-chips {
@@ -329,17 +332,23 @@
       margin-top:2px;
     }
     .gallery-grid .thumb {
-      width:220px;
-      height:140px;
-      object-fit:cover;
-      border-radius:8px;
-      border: 1px solid rgba(0,0,0,0.06);
-      cursor:pointer;
+      width: min(240px, 100%);
+      aspect-ratio: 16 / 10;
+      height: auto;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid rgba(79,209,197,0.28);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.04) inset;
+      cursor: pointer;
       transition: transform .12s ease, box-shadow .12s ease;
-      display:block;
+      display: block;
+      background: #05070c;
     }
     .gallery-grid .thumb:focus,
-    .gallery-grid .thumb:hover { transform: translateY(-6px); box-shadow: 0 8px 24px rgba(0,0,0,0.5); outline: none; }
+    .gallery-grid .thumb:hover { transform: translateY(-6px); box-shadow: 0 14px 32px rgba(0,0,0,0.55), 0 0 18px rgba(79,209,197,0.18); outline: none; }
+    .mission-code { color: var(--accent-2); font-weight: 800; letter-spacing: 0.6px; }
+    .mission-body { color: var(--text-muted); font-size: 0.95rem; line-height: 1.45; margin-top: 8px; }
+    #newMissionBtn { margin-top: 12px; }
 
     @media (min-width: 1100px) {
       .gallery-grid .thumb { width:240px; height:156px; }
@@ -418,7 +427,7 @@
       .hero-right { margin-left:0; order:2; } /* keep ship image below on narrow screens */
       .header-text h1 { font-size:1.25rem; white-space:normal; }
       .header-text h2 { font-size:0.95rem; }
-      .gallery-grid .thumb { width:160px; height:104px; }
+      .gallery-grid .thumb { width: min(200px, 46%); height: auto; }
       header::before { display:none; }
       .about { min-height:unset; padding-bottom:18px; }
       .core-list { grid-template-columns: 1fr; }
@@ -430,7 +439,7 @@
       .ship-img { width:72px; height:72px; flex:0 0 72px; }
       .header-inner { gap:12px; padding:6px; }
       .gallery-grid { justify-content:center; }
-      .gallery-grid .thumb { width:140px; height:90px; }
+      .gallery-grid .thumb { width: min(240px, 100%); height: auto; }
       .emblem { display:none; }
       .ship-img-wrap { width:72px; height:72px; border-radius:12px; flex:0 0 72px; }
       .header-inner { height:84px; }
@@ -452,7 +461,7 @@
       <!-- Left side: emblem + stacked title -->
       <div class="hero-left" style="min-width:0">
         <div class="emblem" aria-hidden="true" title="Obsidian Bastion emblem">
-          <img class="emblem-img" id="emblemImg" src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/StrOpBoard.png" alt="Strategic Operations Board image placeholder">
+          <img class="emblem-img" id="emblemImg" src="images/StrOpBoard.png" alt="Strategic Operations Board image placeholder">
         </div>
 
         <div class="header-text" style="min-width:0" aria-label="Site title">
@@ -465,7 +474,7 @@
       <!-- Right side: ship image -->
       <div class="hero-right" aria-hidden="false">
         <div class="ship-img-wrap floating" id="shipWrap">
-          <img class="ship-img" id="shipImg" src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/ship-header.jpg" alt="Obsidian Bastion ship image placeholder">
+          <img class="ship-img" id="shipImg" src="images/ship-header.jpg" alt="Obsidian Bastion ship image placeholder">
         </div>
       </div>
     </div>
@@ -518,7 +527,7 @@
         </div>
 
         <div class="about-actions" aria-hidden="false">
-          <a class="btn" href="https://obviouslymelissa-hub.github.io/obsidianbastion/crew.html" aria-label="Meet our crew">Meet our crew</a>
+          <a class="btn" href="crew.html" aria-label="Meet our crew">Meet our crew</a>
         </div>
       </section>
 
@@ -526,12 +535,12 @@
       <section class="panel" aria-labelledby="gallery-title">
         <h3 id="gallery-title">Registry Images</h3>
         <div class="gallery-grid" id="gallery">
-          <img class="thumb" data-index="0" src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/ship-3.jpg" alt="Exterior — view" tabindex="0" />
-          <img class="thumb" data-index="1" src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/parked.jpg" alt="Parked — exterior view" tabindex="0" />
-          <img class="thumb" data-index="2" src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/ship-1.jpg" alt="Command Deck — interior view" tabindex="0" />
-          <img class="thumb" data-index="3" src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/ship-2.jpg" alt="Observation Dome — interior view" tabindex="0" />
-          <img class="thumb" data-index="4" src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/lounge.jpg" alt="Lounge — interior view" tabindex="0" />
-          <img class="thumb" data-index="5" src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/quarters.jpg" alt="Quarters — interior view" tabindex="0" />
+          <img class="thumb" data-index="0" src="images/ship-3.jpg" alt="Exterior — view" tabindex="0" />
+          <img class="thumb" data-index="1" src="images/parked.jpg" alt="Parked — exterior view" tabindex="0" />
+          <img class="thumb" data-index="2" src="images/ship-1.jpg" alt="Command Deck — interior view" tabindex="0" />
+          <img class="thumb" data-index="3" src="images/ship-2.jpg" alt="Observation Dome — interior view" tabindex="0" />
+          <img class="thumb" data-index="4" src="images/lounge.jpg" alt="Lounge — interior view" tabindex="0" />
+          <img class="thumb" data-index="5" src="images/quarters.jpg" alt="Quarters — interior view" tabindex="0" />
         </div>
       </section>
     </div>
@@ -553,36 +562,19 @@
                 </div>
               </div>
               <div class="tile-actions">
-                <a class="btn" href="https://obviouslymelissa-hub.github.io/obsidianbastion/onboardcomputer.html" aria-label="Open Onboard Computer">Open</a>
+                <a class="btn" href="onboardcomputer.html" aria-label="Open Onboard Computer">Open</a>
               </div>
             </div>
           </div>
         </div>
 
         <div class="panel" aria-labelledby="alerts-title">
-          <h3 id="alerts-title">Notifications &amp; Events</h3>
-
-          <h4 style="margin:0 0 8px 0;color:var(--text-main)">Upcoming Events</h4>
-          <ul class="small-list" style="margin-top:10px">
-            <li class="small-item">
-              <div style="flex:1">
-                <strong>MISSION: Captain Carter's 8th Birthday Celebration</strong>
-                <div style="color:var(--text-muted);font-size:0.9rem">MISSION CODE: OB-CCBC-08<br>
-                MISSION LAUNCH: 22 Jan 2026, 17:30 PST (Earth)<br>
-                AUTHORIZED PERSONNEL ONLY<br>
-                Passengers to remain onboard.<br>
-                Vistor passes have been reviewed and issued.<br>
-                Assembly to be held in Conference Room: CLASSIFIED</div>
-              </div>
-            </li>
-            <li class="small-item">
-              <div style="flex:1">
-                <strong>Mechanic Nima's Birthday</strong>
-                <div style="color:var(--text-muted);font-size:0.9rem">22 Jan 2026 (Earth)<br>
-                Acknowledgments to be held during MISSION: OB-CCBC-08</div>
-              </div>
-            </li>
-          </ul>
+          <h3 id="alerts-title">Active Missions</h3>
+          <div id="missionCard">
+            <strong id="missionName">Loading directive…</strong>
+            <div class="mission-body" id="missionBody"></div>
+          </div>
+          <button id="newMissionBtn" class="btn" type="button">New Mission</button>
         </div>
 
         <!-- Ship Navigation Controls tile -->
@@ -596,7 +588,7 @@
               </div>
             </div>
             <div class="tile-actions">
-              <a class="btn" href="controls.html" aria-label="Open Ship Navigation Controls">Pilot</a>
+              <a class="btn" href="navigationconsole.html?mode=helm" aria-label="Open Ship Navigation Controls">Pilot</a>
             </div>
           </div>
         </div>
@@ -607,7 +599,7 @@
             <div style="display:flex;gap:14px;align-items:center;">
               <div class="tile-icon" aria-hidden="true" style="padding:0;">
                 <!-- small image centered inside the same tile-icon container so alignment matches -->
-                <img src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/StrOpBoard.png" alt="" style="width:28px;height:28px;object-fit:contain;display:block;">
+                <img src="images/StrOpBoard.png" alt="" style="width:28px;height:28px;object-fit:contain;display:block;">
               </div>
               <div>
                 <div class="tile-title">Strategic Operations Board</div>
@@ -615,7 +607,7 @@
               </div>
             </div>
             <div class="tile-actions">
-              <a class="btn" href="https://obviouslymelissa-hub.github.io/obsidianbastion/StrategicOperationsBoard.html" aria-label="Open Strategic Operations Board">Open</a>
+              <a class="btn" href="StrategicOperationsBoard.html" aria-label="Open Strategic Operations Board">Open</a>
             </div>
           </div>
         </div>
@@ -637,6 +629,34 @@
     <button class="lb-next" id="lbNext" aria-label="Next image">›</button>
   </div>
 
+  <script>
+    (function(){
+      const missions = [
+        { name: 'Sector Scout Sweep', code: 'OB-SCT-04', text: 'Launch scouts across the current sector. Mark points of interest and hold station until explorers confirm the finds.' },
+        { name: 'Defense Wave Clearance', code: 'OB-DEF-07', text: 'Raise shields and clear the inbound debris wave. Recover salvage for the parts locker before returning to green alert.' },
+        { name: 'Anomaly Research', code: 'OB-RES-11', text: 'Recover non-standard samples with the collector deck and file them in the Research Lab. Archive anything that is not a ship part.' },
+        { name: 'Navigation Lock', code: 'OB-NAV-03', text: 'Plot a course on the star map or fly the helm through the current system. Confirm arrival so atmospherics and the drone deck share the sector.' },
+        { name: 'Diagnostics Pass', code: 'OB-DIA-02', text: 'Run a full diagnostic sweep. Attempt the fix on any fault that is not already nominal, and log the result.' },
+        { name: 'Power Balance', code: 'OB-PWR-06', text: 'Check reactor, fuel, and network meters. Route spare power to the thruster capacitors without changing helm thrust.' },
+        { name: 'Long-Range Hail', code: 'OB-COM-09', text: 'Power the communications array and send a friendly hail. Log any reply from stations, relays, or unknown craft.' },
+        { name: 'Inventory Audit', code: 'OB-INV-05', text: 'Review parts and recent salvage deliveries. Restock anything the engineering deck has drawn down.' }
+      ];
+      const nameEl = document.getElementById('missionName');
+      const bodyEl = document.getElementById('missionBody');
+      function today(){
+        return new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+      }
+      function roll(){
+        const m = missions[Math.floor(Math.random() * missions.length)];
+        nameEl.textContent = m.name;
+        bodyEl.innerHTML = '<div class="mission-code">MISSION CODE: ' + m.code + '</div>'
+          + '<div>Mission Launch: ' + today() + '</div>'
+          + '<div style="margin-top:8px">' + m.text + '</div>';
+      }
+      document.getElementById('newMissionBtn').addEventListener('click', roll);
+      roll();
+    })();
+  </script>
   <footer>
     &copy; 2026 - Turning Imagination Into Galactic Frontiers.
   </footer>
@@ -684,12 +704,12 @@
     (function(){
       // Gallery / lightbox logic — updated order and added parked.jpg
       const images = [
-        { src: 'https://obviouslymelissa-hub.github.io/obsidianbastion/images/ship-3.jpg', caption: 'Exterior' },
-        { src: 'https://obviouslymelissa-hub.github.io/obsidianbastion/images/parked.jpg', caption: 'Parked' },
-        { src: 'https://obviouslymelissa-hub.github.io/obsidianbastion/images/ship-1.jpg', caption: 'Command Deck' },
-        { src: 'https://obviouslymelissa-hub.github.io/obsidianbastion/images/ship-2.jpg', caption: 'Observation Dome' },
-        { src: 'https://obviouslymelissa-hub.github.io/obsidianbastion/images/lounge.jpg', caption: 'Lounge' },
-        { src: 'https://obviouslymelissa-hub.github.io/obsidianbastion/images/quarters.jpg', caption: 'Quarters' }
+        { src: 'images/ship-3.jpg', caption: 'Exterior' },
+        { src: 'images/parked.jpg', caption: 'Parked' },
+        { src: 'images/ship-1.jpg', caption: 'Command Deck' },
+        { src: 'images/ship-2.jpg', caption: 'Observation Dome' },
+        { src: 'images/lounge.jpg', caption: 'Lounge' },
+        { src: 'images/quarters.jpg', caption: 'Quarters' }
       ];
 
       const gallery = document.getElementById('gallery');

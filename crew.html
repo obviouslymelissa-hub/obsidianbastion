@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Crew</title>
   <link rel="stylesheet" href="app.css">
@@ -153,10 +154,14 @@
        and hide any overflow so images can't show page background edges. */
     .role-header picture {
       display: inline-block;
-      background: var(--bg-dark);
-      border-radius: 14px;
+      width: 132px;
+      height: 132px;
+      background: #10151c;
+      border-radius: 50%;
       overflow: hidden;
-      line-height: 0; /* prevent inline whitespace below images */
+      line-height: 0;
+      border: 2px solid rgba(79,209,197,0.55);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.45), 0 0 16px rgba(79,209,197,0.16);
     }
 
     /* Make the image a block-level element so there's no baseline gap
@@ -164,12 +169,11 @@
        background so any tiny uncovered pixels are dark rather than white. */
     .crew-photo {
       display: block;
-      width: 140px;
-      height: 140px;
+      width: 132px;
+      height: 132px;
       object-fit: cover;
-      border-radius: 0; /* rounding handled by picture */
-      background: var(--bg-dark);
-      border: 1px solid rgba(255,255,255,0.03);
+      border-radius: 50%;
+      background: #10151c;
       flex-shrink: 0;
     }
 
@@ -216,9 +220,9 @@
 
     /* Make header more compact on small screens */
     @media (max-width: 420px) {
-      .crew-photo {
-        width: 120px;
-        height: 120px;
+      .crew-photo, .role-header picture {
+        width: 112px;
+        height: 112px;
       }
       .role-title { font-size: 1rem; }
       .role-name { font-size: 1rem; }
@@ -232,16 +236,18 @@
   <header class="site-header">
     <div class="header-inner" role="banner" aria-label="Obsidian Bastion header">
       <div class="header-left">
+        <a href="index.html" class="header-home" aria-label="Obsidian Bastion home">
         <div class="site-emblem" aria-hidden="true" title="Obsidian Bastion emblem">
-          <img src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/StrOpBoard.png" alt="Strategic Operations Board">
+          <img src="images/StrOpBoard.png" alt="Strategic Operations Board">
         </div>
         <div class="header-text" aria-label="Site title">
           <h1>Obsidian Bastion</h1>
           <h2>Crew Roster</h2>
         </div>
+        </a>
       </div>
       <div class="header-right">
-        <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/index.html" class="return-command-hub" aria-label="Return to Vessel Profile">← Return to Command Hub</a>
+        <a href="index.html" class="return-command-hub" aria-label="Return to Vessel Profile">← Return to Command Hub</a>
       </div>
     </div>
   </header>
@@ -318,36 +324,6 @@
         </p>
       </article>
 
-      <!-- Passenger -->
-      <article class="crew-card" aria-labelledby="passenger-name" data-img="images/passenger.jpg">
-        <div class="role-header">
-          <picture>
-            <img src="images/passenger.jpg" alt="Shane — Passenger" width="140" height="140" loading="lazy" class="crew-photo">
-          </picture>
-          <div class="role-title">Passenger</div>
-          <div id="passenger-name" class="role-name">Shane</div>
-          <span class="role-badge" aria-hidden="true">Permanent</span>
-        </div>
-        <p class="role-desc">
-          Passengers are non-crew travelers aboard the vessel. Shane is a permanent passenger aboard the Obsidian Bastion.
-        </p>
-      </article>
-
-      <!-- Visitor -->
-      <article class="crew-card" aria-labelledby="visitor-name" data-img="images/visitor.jpg">
-        <div class="role-header">
-          <picture>
-            <img src="images/visitor.jpg" alt="Visiting personnel — Visitor" width="140" height="140" loading="lazy" class="crew-photo">
-          </picture>
-          <div class="role-title">Visitor</div>
-          <div id="visitor-name" class="role-name">Varies</div>
-          <span class="role-badge" aria-hidden="true">Temporary</span>
-        </div>
-        <p class="role-desc">
-          Visitors are short-term personnel who may be aboard for consultations, research, or diplomatic reasons.
-        </p>
-      </article>
-
     </section>
 
     <p class="muted-small" style="margin-top:1.25rem;">
@@ -357,7 +333,7 @@
 
   <footer style="text-align:center;color:var(--text-muted);padding:24px 0 40px;border-top:1px solid var(--border);margin-top:18px;font-style:italic;">
     <div style="margin-bottom:12px">
-      <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/index.html" style="color:var(--accent);text-decoration:none;font-weight:600">Vessel Profile</a>
+      <a href="index.html" style="color:var(--accent);text-decoration:none;font-weight:600">Vessel Profile</a>
     </div>
     &copy; 2026 - Turning Imagination Into Galactic Frontiers.
   </footer>

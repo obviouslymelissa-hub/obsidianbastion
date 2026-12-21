@@ -183,7 +183,8 @@ function makePlanet(rng, systemName, star){
   const wind = (pType.includes('Gas') ? rng.randint(100,1200) : rng.randint(0,250));
   const phenomena = generatePhenomena(rng, pType, tempC, pressure, comp);
   const habitability = evaluateHabitability({tempC, pressure, comp, gravity, pType});
-  const planetLetter = String.fromCharCode(98 + Math.min(25, index));
+  const planetLetters = ['a','b','c','d','e','f','g','h'];
+  const planetLetter = planetLetters[Math.abs(index) % planetLetters.length];
   const planetCode = `${systemName.split('-')[0]}-${String(index).padStart(2,'0')}${planetLetter}`;
 
   return {

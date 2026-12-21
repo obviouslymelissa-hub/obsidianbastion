@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Mainframe Health Console</title>
 
@@ -35,7 +36,7 @@
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Segoe UI Mono", monospace;
     }
 
-    html,body{height:100%}
+    html,body{height:100%;overflow-x:hidden;max-width:100%}
     body{
       margin:0;
       min-height:100%;
@@ -228,7 +229,16 @@
       background:var(--glass);
       border-radius:10px;
       border:1px solid rgba(255,255,255,0.03);
-      min-height:160px; /* reserve space for chart + padding to reduce layout shift */
+      min-height:160px;
+      width:100%;
+      max-width:100%;
+      box-sizing:border-box;
+      overflow:hidden;
+    }
+    .chart-wrap canvas, #mainChart, #contentionChart, #packetChart{
+      width:100% !important;
+      max-width:100%;
+      display:block;
     }
 
     footer{margin-top:16px;color:var(--muted)}
@@ -293,16 +303,18 @@
   <header class="site-header">
     <div class="header-inner" role="banner" aria-label="Obsidian Bastion header">
       <div class="header-left">
+        <a href="index.html" class="header-home" aria-label="Obsidian Bastion home">
         <div class="site-emblem" aria-hidden="true" title="Obsidian Bastion emblem">
-          <img src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/StrOpBoard.png" alt="Strategic Operations Board">
+          <img src="images/StrOpBoard.png" alt="Strategic Operations Board">
         </div>
         <div class="header-text" aria-label="Site title">
           <h1>Obsidian Bastion</h1>
           <h2>Mainframe Health</h2>
         </div>
+        </a>
       </div>
       <div class="header-right">
-        <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/onboardcomputer.html" class="return-command-hub" aria-label="Return to Onboard Computer">← Return</a>
+        <a href="onboardcomputer.html" class="return-command-hub" aria-label="Return to Onboard Computer">← Return to Onboard Computer</a>
       </div>
     </div>
   </header>
@@ -488,13 +500,14 @@
       type:'line',
       data:{
         datasets:[
-          {label:'Warp Core %', data: series.cpu, borderColor:'#66a0ff', backgroundColor: 'rgba(102,160,255,0.06)', yAxisID:'y1', tension:0.3, fill:true},
-          {label:'Thermal Queue (ms)', data: series.io, borderColor:'#78e08f', backgroundColor: 'rgba(120,224,143,0.04)', yAxisID:'y2', tension:0.3},
-          {label:'Comm Latency (ms)', data: series.net, borderColor:'#ffb86b', backgroundColor: 'rgba(255,184,107,0.02)', yAxisID:'y2', tension:0.3}
+          {label:'Warp Core %', data: series.cpu, borderColor:'#3ee0ff', backgroundColor: 'rgba(62,224,255,0.18)', yAxisID:'y1', tension:0.3, fill:true},
+          {label:'Thermal Queue (ms)', data: series.io, borderColor:'#3dff9a', backgroundColor: 'rgba(61,255,154,0.12)', yAxisID:'y2', tension:0.3},
+          {label:'Comm Latency (ms)', data: series.net, borderColor:'#ffb020', backgroundColor: 'rgba(255,176,32,0.12)', yAxisID:'y2', tension:0.3}
         ]
       },
       options:{
         animation:false,
+        responsive:true,
         maintainAspectRatio:false,
         scales:{
           x:{ 
@@ -533,21 +546,29 @@
           {
             label:'Contention Score',
             data: series.contention,
-            backgroundColor:'rgba(255,150,80,0.18)',
-            borderColor:'rgba(255,150,80,0.8)',
+            backgroundColor:'rgba(192,132,252,0.35)',
+            borderColor:'#d8b4fe',
             borderWidth:1
           }
         ]
       },
-      options:{animation:false, parsing:false, scales:{x:{type:'linear', ticks:{display:false}}, y:{beginAtZero:true, max:100}}, plugins:{legend:{display:false}}}
+      options:{animation:false, parsing:false, responsive:true, maintainAspectRatio:false, scales:{x:{type:'linear', ticks:{display:false}}, y:{beginAtZero:true, max:100}}, plugins:{legend:{display:false}}}
     });
 
     const packetCtx = document.getElementById('packetChart').getContext('2d');
     const packetChart = new Chart(packetCtx, {
       type:'line',
-      data:{datasets:[{label:'Comms Integrity %', data: series.packetLoss, borderColor:'#ff7b7b', tension:0.2, pointRadius:2}]},
-      options:{animation:false, parsing:false, scales:{x:{type:'linear', ticks:{display:false}}, y:{beginAtZero:true, max:15}}, plugins:{legend:{display:false}}}
+      data:{datasets:[{label:'Comms Integrity %', data: series.packetLoss, borderColor:'#ff6b8a', backgroundColor:'rgba(255,107,138,0.15)', tension:0.2, pointRadius:2, fill:true}]},
+      options:{animation:false, parsing:false, responsive:true, maintainAspectRatio:false, scales:{x:{type:'linear', ticks:{display:false}}, y:{beginAtZero:true, max:15}}, plugins:{legend:{display:false}}}
     });
+    if (typeof ResizeObserver !== 'undefined') {
+      const chartObserver = new ResizeObserver(() => {
+        mainChart.resize();
+        contentionChart.resize();
+        packetChart.resize();
+      });
+      document.querySelectorAll('.chart-wrap').forEach(el => chartObserver.observe(el));
+    }
 
     // UI elements
     const cpuNowEl = document.getElementById('cpuNow');
@@ -848,7 +869,7 @@
 
   <footer style="text-align:center;color:var(--muted);padding:24px 0 40px;border-top:1px solid rgba(255,255,255,0.03);margin-top:18px;font-style:italic;">
     <div style="margin-bottom:12px">
-      <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/index.html" style="color:var(--accent);text-decoration:none;font-weight:600">Vessel Profile</a>
+      <a href="index.html" style="color:var(--accent);text-decoration:none;font-weight:600">Vessel Profile</a>
     </div>
     &copy; 2026 - Turning Imagination Into Galactic Frontiers.
   </footer>

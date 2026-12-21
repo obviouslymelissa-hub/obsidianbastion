@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Planetary Atmospherics</title>
   <link rel="stylesheet" href="app.css">
@@ -97,7 +98,9 @@
     .unit-switch input{width:16px;height:16px}
     .gauge { width:140px; height:140px; display:inline-block; }
     .funfacts{font-size:13px;line-height:1.4;color:#d9f6ff}
-    .save-note{font-size:12px;color:var(--muted);margin-left:8px}
+    .save-note{font-size:12px;color:var(--muted);margin-left:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    a.travel-btn{display:inline-flex;align-items:center;background:var(--accent);color:var(--bg-panel);text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.35)}
+    a.travel-btn:hover{transform:translateY(-2px)}
     input[type="text"].planet-name{padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit}
 
     /* Saved thumbnails */
@@ -202,17 +205,17 @@
   <!-- Shared site header -->
   <header class="site-header">
     <div class="header-inner" role="banner" aria-label="Obsidian Bastion header">
-      <div style="display:flex;gap:14px;align-items:center">
+      <a href="index.html" class="header-home" aria-label="Obsidian Bastion home" style="display:flex;gap:14px;align-items:center">
         <div class="site-emblem" aria-hidden="true" title="Obsidian Bastion emblem">
-          <img src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/StrOpBoard.png" alt="Strategic Operations Board">
+          <img src="images/StrOpBoard.png" alt="Strategic Operations Board">
         </div>
         <div class="header-text" aria-label="Site title">
           <h1>Obsidian Bastion</h1>
           <div style="color:var(--text-muted);margin-top:4px;font-size:0.9rem;font-weight:700;letter-spacing:0.6px">Planetary Atmospherics</div>
         </div>
-      </div>
+      </a>
       <div class="header-right">
-        <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/onboardcomputer.html" class="return-command-hub" aria-label="Return to Onboard Computer">← Return</a>
+        <a href="onboardcomputer.html" class="return-command-hub" aria-label="Return to Onboard Computer">← Return to Onboard Computer</a>
       </div>
     </div>
   </header>
@@ -222,6 +225,7 @@
       <div class="header-left">
         <h1>Planetary Atmospherics Dashboard</h1>
         <div class="small">Solar system and planet explorer with atmospheric conditions and habitability check.</div>
+        <div class="small" id="navSectorLock" style="margin-top:6px;color:var(--accent)">Navigation lock: …</div>
       </div>
 
       <!-- Grouped controls & actions in a centered block below the subtitle -->
@@ -494,7 +498,8 @@
 
     const habitability = evaluateHabitability({tempF, tempC, pressure, comp, gravity, pType});
 
-    const planetLetter = String.fromCharCode(98 + Math.min(25, index));
+    const planetLetters = ['a','b','c','d','e','f','g','h'];
+    const planetLetter = planetLetters[Math.abs(index) % planetLetters.length];
     const planetCode = `${systemName.split('-')[0]}-${String(index).padStart(2,'0')}${planetLetter}`;
 
     return {
@@ -948,9 +953,17 @@
     const existing = JSON.parse(localStorage.getItem('pb_favorites') || '[]');
     existing.push(entry);
     localStorage.setItem('pb_favorites', JSON.stringify(existing));
-    el.saveNote.textContent = `Saved as favorite (${entry.name})`;
+    el.saveNote.textContent = '';
+    const note = document.createElement('span');
+    note.textContent = 'Saved as favorite (' + entry.name + ').';
+    const travel = document.createElement('a');
+    travel.className = 'travel-btn';
+    travel.textContent = 'Travel';
+    travel.href = 'navigationconsole.html?dest=' + encodeURIComponent(entry.name);
+    el.saveNote.appendChild(note);
+    el.saveNote.appendChild(travel);
     renderGallery();
-    setTimeout(()=> el.saveNote.textContent = '', 3000);
+    setTimeout(() => { if (el.saveNote) el.saveNote.style.opacity = '1'; }, 3000);
   }
 
   function renderGallery(){
@@ -1120,9 +1133,27 @@
 
 <footer style="text-align:center;color:var(--muted);padding:24px 0 40px;border-top:1px solid rgba(255,255,255,0.03);margin-top:18px;font-style:italic;">
   <div style="margin-bottom:12px">
-    <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/index.html" style="color:var(--accent);text-decoration:none;font-weight:600">Vessel Profile</a>
+    <a href="index.html" style="color:var(--accent);text-decoration:none;font-weight:600">Vessel Profile</a>
   </div>
   &copy; 2026 - Turning Imagination Into Galactic Frontiers.
 </footer>
+  <script>
+    (function(){
+      const el = document.getElementById('navSectorLock');
+      if (!el) return;
+      try {
+        const loc = JSON.parse(localStorage.getItem('nav:loc:v1') || 'null');
+        if (loc && loc.system) {
+          const sys = loc.systemName || loc.system;
+          const body = loc.name || loc.planet || '';
+          el.textContent = 'Navigation lock: ' + sys + (body ? ' — ' + body : '');
+        } else {
+          el.textContent = 'Navigation lock: none yet — set course from the Navigation console';
+        }
+      } catch (e) {
+        el.textContent = 'Navigation lock: unavailable';
+      }
+    })();
+  </script>
 </body>
 </html>

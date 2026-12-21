@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Star Dedication</title>
   <link rel="stylesheet" href="app.css">
@@ -565,18 +566,19 @@
   <div class="container" role="main">
     <header class="comms-head" role="banner" aria-label="Transmission header">
       <div class="comms-left">
-        <div class="badge" aria-hidden="true">
-          <!-- Replace with your seal/logo if desired -->
-          <img src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/StrOpBoard.png" alt="Strategic Operations Board emblem">
-        </div>
-        <div class="comms-title" aria-hidden="false">
-          <div class="trans-label">STAR DEDICATION</div>
-          <div class="trans-sub">Strategic Operations Board — Star Registry</div>
-        </div>
+        <a href="index.html" class="header-home" aria-label="Obsidian Bastion home">
+          <div class="badge">
+            <img src="images/StrOpBoard.png" alt="">
+          </div>
+          <div class="comms-title">
+            <div class="trans-label">Obsidian Bastion</div>
+            <div class="trans-sub">Star Dedication — Strategic Operations Board</div>
+          </div>
+        </a>
       </div>
 
       <div class="comms-right" aria-hidden="false">
-        <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/StrategicOperationsBoard.html" class="return-command-hub" aria-label="Return to Strategic Operations Board">← Return</a>
+        <a href="StrategicOperationsBoard.html" class="return-command-hub" aria-label="Return to Strategic Operations Board">← Return to Strategic Operations Board</a>
       </div>
     </header>
 
@@ -636,9 +638,21 @@ CAPTAIN CARTER, WHOSE INSIGHT AND CURIOSITY REVEAL PATHS OTHERS NEVER SEE.
       <!-- right: attachments area -->
       <aside class="attachments" role="complementary" aria-label="Attachments / images">
         <div class="att-card" role="figure" aria-label="Canis Major attachment">
-          <div class="att-label">◆ Canis Major Constellation</div>
-          <img src="images/sirius2.jpg" alt="Canis Major constellation with Sirius highlighted" tabindex="0" role="button" aria-label="Click to expand constellation image" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-          <div style="display:none; font-family:var(--mono); color:var(--muted); font-size:0.8rem; text-align:center; padding:20px;">Image: sirius2.jpg</div>
+          <div class="att-label">◆ Canis Major &amp; the Winter Triangle</div>
+          <svg class="star-chart" viewBox="0 0 640 420" role="img" aria-label="Winter Triangle and Canis Major, with Sirius highlighted" tabindex="0">
+            <rect width="640" height="420" fill="#070b12"/>
+            <g fill="#d7e4ee" opacity="0.55">
+              <circle cx="40" cy="30" r="0.8"/><circle cx="90" cy="80" r="0.7"/><circle cx="150" cy="40" r="0.9"/><circle cx="210" cy="110" r="0.6"/><circle cx="300" cy="28" r="0.8"/><circle cx="360" cy="90" r="0.7"/><circle cx="430" cy="36" r="0.8"/><circle cx="520" cy="70" r="0.6"/><circle cx="580" cy="40" r="0.9"/><circle cx="70" cy="180" r="0.6"/><circle cx="250" cy="200" r="0.7"/><circle cx="470" cy="190" r="0.6"/><circle cx="600" cy="210" r="0.8"/><circle cx="120" cy="300" r="0.7"/><circle cx="340" cy="320" r="0.6"/><circle cx="500" cy="340" r="0.8"/><circle cx="80" cy="380" r="0.6"/><circle cx="560" cy="380" r="0.7"/>
+            </g>
+            <polyline points="250,70 150,250 470,150 250,70" fill="none" stroke="rgba(127,240,223,0.45)" stroke-width="1.4"/>
+            <polyline points="230,90 250,140 270,190" fill="none" stroke="rgba(190,210,230,0.35)" stroke-width="1"/>
+            <polyline points="150,250 120,300 100,350 160,370" fill="none" stroke="rgba(126,200,255,0.35)" stroke-width="1"/>
+            <circle cx="250" cy="70" r="5" fill="#ffb36b"/><text x="262" y="66" fill="#ffe0c2" font-size="14" font-family="Segoe UI, sans-serif">Betelgeuse</text>
+            <circle cx="270" cy="190" r="4" fill="#cfe6ff"/><text x="282" y="194" fill="#d5e6f2" font-size="14" font-family="Segoe UI, sans-serif">Rigel</text>
+            <circle cx="150" cy="250" r="7" fill="#e8fbff" stroke="#7ef0df" stroke-width="2"/><text x="164" y="246" fill="#7ef0df" font-size="15" font-weight="700" font-family="Segoe UI, sans-serif">Sirius · Carter's Star</text>
+            <circle cx="470" cy="150" r="4.5" fill="#fff4c8"/><text x="482" y="146" fill="#fff4c8" font-size="14" font-family="Segoe UI, sans-serif">Procyon</text>
+            <text x="24" y="400" fill="#9fb2bf" font-size="12" font-family="Segoe UI, sans-serif">Winter Triangle — Betelgeuse, Sirius, Procyon. Orion's foot is Rigel. Canis Major trails from Sirius.</text>
+          </svg>
         </div>
         
         <!-- Technical specifications moved from main payload -->
@@ -698,13 +712,24 @@ CAPTAIN CARTER, WHOSE INSIGHT AND CURIOSITY REVEAL PATHS OTHERS NEVER SEE.
       <div style="font-family:var(--mono); color:var(--accent); font-weight:800; font-size:0.92rem; letter-spacing:0.8px; margin-bottom:12px; text-transform:uppercase; display:flex; align-items:center; gap:8px;">
         <span style="color:var(--accent-2); font-size:0.7rem;">◆</span> Sirius Star Chart — Detailed View
       </div>
-      <img src="images/Sirius.jpg" alt="Detailed star chart of Sirius system" style="width:100%; max-height:600px; object-fit:contain; border-radius:8px; display:block; border: 1px solid rgba(255,255,255,0.04); box-shadow: 0 8px 24px rgba(0,0,0,0.6); background: #000;" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-      <div style="display:none; font-family:var(--mono); color:var(--muted); font-size:0.8rem; text-align:center; padding:40px;">Image: Sirius.jpg</div>
+      <svg class="star-chart" viewBox="0 0 800 460" role="img" aria-label="Detailed winter star chart centered on Sirius" style="width:100%;height:auto;display:block;background:#070b12;border-radius:8px">
+        <rect width="800" height="460" fill="#070b12"/>
+        <g fill="#9fb4c4" opacity="0.4">
+          <circle cx="60" cy="40" r="1"/><circle cx="140" cy="90" r="0.8"/><circle cx="220" cy="50" r="1"/><circle cx="310" cy="30" r="0.7"/><circle cx="400" cy="80" r="0.9"/><circle cx="510" cy="40" r="0.8"/><circle cx="620" cy="70" r="1"/><circle cx="730" cy="36" r="0.7"/><circle cx="90" cy="200" r="0.8"/><circle cx="300" cy="240" r="0.7"/><circle cx="560" cy="220" r="0.8"/><circle cx="700" cy="260" r="0.7"/><circle cx="160" cy="360" r="0.8"/><circle cx="420" cy="390" r="0.7"/><circle cx="640" cy="370" r="0.9"/>
+        </g>
+        <text x="28" y="32" fill="#7ef0df" font-size="14" font-family="Segoe UI, sans-serif" font-weight="700">CANIS MAJOR · WINTER TRIANGLE</text>
+        <polyline points="330,90 190,280 560,180 330,90" fill="none" stroke="rgba(127,240,223,0.5)" stroke-width="1.6"/>
+        <circle cx="330" cy="90" r="6" fill="#ffb36b"/><text x="344" y="86" fill="#ffe0c2" font-size="16" font-family="Segoe UI, sans-serif">Betelgeuse · α Ori</text>
+        <circle cx="300" cy="210" r="4.5" fill="#d5e8ff"/><text x="312" y="206" fill="#d5e6f2" font-size="15" font-family="Segoe UI, sans-serif">Rigel · β Ori</text>
+        <circle cx="190" cy="280" r="9" fill="#f4fdff" stroke="#7ef0df" stroke-width="2"/><text x="206" y="274" fill="#7ef0df" font-size="16" font-weight="700" font-family="Segoe UI, sans-serif">Sirius A · Carter's Star · α CMa</text>
+        <circle cx="560" cy="180" r="5" fill="#fff4c8"/><text x="572" y="176" fill="#fff4c8" font-size="15" font-family="Segoe UI, sans-serif">Procyon · α CMi</text>
+        <text x="28" y="430" fill="#9fb2bf" font-size="13" font-family="Segoe UI, sans-serif">Sirius is the brightest night-sky star, magnitude −1.46, 8.6 ly away in Canis Major. RA 06h 45m · Dec −16° 43'.</text>
+      </svg>
     </section>
 
     <footer style="margin-top:18px; color:var(--muted); font-family:var(--mono); font-size:0.82rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
       <div>STAR DEDICATION LOG • OB-BAS • LOCAL</div>
-      <div><a href="https://obviouslymelissa-hub.github.io/obsidianbastion/index.html" style="color:var(--accent);text-decoration:none;font-weight:700">Vessel Profile</a></div>
+      <div><a href="index.html" style="color:var(--accent);text-decoration:none;font-weight:700">Vessel Profile</a></div>
       <div>END OF RECORD</div>
     </footer>
   </div>
@@ -717,18 +742,28 @@ CAPTAIN CARTER, WHOSE INSIGHT AND CURIOSITY REVEAL PATHS OTHERS NEVER SEE.
 
   <script>
     // Get the constellation image and modal
-    const constellationImg = document.querySelector('.att-card img');
+    const constellationImg = document.querySelector('.att-card .star-chart');
     const modal = document.getElementById('imageModal');
     const modalImg = document.getElementById('modalImage');
     const modalClose = document.querySelector('.modal-close');
     
-    // Function to open modal
     function openModal() {
       modal.classList.add('active');
       modal.setAttribute('aria-hidden', 'false');
-      modalImg.src = constellationImg.src;
-      modalImg.alt = constellationImg.alt;
-      document.body.style.overflow = 'hidden'; // Prevent scrolling
+      if (constellationImg) {
+        modalImg.style.display = 'none';
+        let slot = document.getElementById('modalChart');
+        if (!slot) {
+          slot = document.createElement('div');
+          slot.id = 'modalChart';
+          slot.style.maxWidth = '92vw';
+          slot.style.width = '860px';
+          modal.querySelector('.modal') ? modal.appendChild(slot) : modal.appendChild(slot);
+        }
+        slot.innerHTML = '';
+        slot.appendChild(constellationImg.cloneNode(true));
+      }
+      document.body.style.overflow = 'hidden';
       // Focus on close button for keyboard accessibility
       if (modalClose) {
         setTimeout(() => modalClose.focus(), 100);

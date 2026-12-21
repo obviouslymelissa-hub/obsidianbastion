@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Star Dedication</title>
   <link rel="stylesheet" href="app.css">
@@ -605,18 +606,19 @@
   <div class="container" role="main">
     <header class="comms-head" role="banner" aria-label="Transmission header">
       <div class="comms-left">
-        <div class="badge" aria-hidden="true">
-          <!-- Replace with your seal/logo if desired -->
-          <img src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/StrOpBoard.png" alt="Strategic Operations Board emblem">
-        </div>
-        <div class="comms-title" aria-hidden="false">
-          <div class="trans-label">STAR DEDICATION</div>
-          <div class="trans-sub">Strategic Operations Board — Star Registry</div>
-        </div>
+        <a href="index.html" class="header-home" aria-label="Obsidian Bastion home">
+          <div class="badge">
+            <img src="images/StrOpBoard.png" alt="">
+          </div>
+          <div class="comms-title">
+            <div class="trans-label">Obsidian Bastion</div>
+            <div class="trans-sub">Star Dedication — Strategic Operations Board</div>
+          </div>
+        </a>
       </div>
 
       <div class="comms-right" aria-hidden="false">
-        <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/StrategicOperationsBoard.html" class="return-command-hub" aria-label="Return to Strategic Operations Board">← Return</a>
+        <a href="StrategicOperationsBoard.html" class="return-command-hub" aria-label="Return to Strategic Operations Board">← Return to Strategic Operations Board</a>
       </div>
     </header>
 
@@ -675,9 +677,16 @@ NIMA, A STEADY STAR WHOSE LIGHT NEVER LEAVES OUR SKY.
       <!-- right: attachments area -->
       <aside class="attachments" role="complementary" aria-label="Attachments / images">
         <div class="att-card" role="figure" aria-label="Canis Major attachment">
-          <div class="att-label">◆ Canis Major Constellation</div>
-          <img src="images/sirius2.jpg" alt="Canis Major constellation with Sirius highlighted" tabindex="0" role="button" aria-label="Click to expand constellation image" onerror="this.style.display='none'">
-          <div style="display:none; font-family:var(--mono); color:var(--muted); font-size:0.8rem; text-align:center; padding:20px;">Image: sirius2.jpg</div>
+          <div class="att-label">◆ Sirius A / B Position</div>
+          <svg class="star-chart" viewBox="0 0 640 420" role="img" aria-label="Sirius A and B binary position chart" tabindex="0">
+            <rect width="640" height="420" fill="#070b12"/>
+            <ellipse cx="300" cy="210" rx="170" ry="100" fill="none" stroke="rgba(127,240,223,0.55)" stroke-width="1.6" transform="rotate(-24 300 210)"/>
+            <circle cx="250" cy="210" r="8" fill="#f7fbff" stroke="#7ef0df" stroke-width="2"/>
+            <text x="264" y="200" fill="#7ef0df" font-size="15" font-weight="700" font-family="Segoe UI, sans-serif">Sirius A</text>
+            <circle cx="430" cy="168" r="4.5" fill="#d7e4ff" stroke="#c9b6ff" stroke-width="1.5"/>
+            <text x="442" y="164" fill="#e4d9ff" font-size="15" font-weight="700" font-family="Segoe UI, sans-serif">Sirius B · Nima's Star</text>
+            <text x="24" y="390" fill="#9fb2bf" font-size="13" font-family="Segoe UI, sans-serif">Binary orbit, about 50 years. Mean separation near 20 AU. B is the white dwarf companion.</text>
+          </svg>
         </div>
         
         <!-- Technical specifications moved from main payload -->
@@ -770,13 +779,25 @@ NIMA, A STEADY STAR WHOSE LIGHT NEVER LEAVES OUR SKY.
       <div style="font-family:var(--mono); color:var(--accent); font-weight:800; font-size:0.92rem; letter-spacing:0.8px; margin-bottom:12px; text-transform:uppercase; display:flex; align-items:center; gap:8px;">
         <span style="color:var(--accent-2); font-size:0.7rem;">◆</span> Sirius Star Chart — Detailed View
       </div>
-      <img src="images/SiriusB.jpg" alt="Detailed star chart of Sirius system" style="width:100%; max-height:600px; object-fit:contain; border-radius:8px; display:block; border: 1px solid rgba(255,255,255,0.04);" onerror="this.style.display='none'">
-      <div style="display:none; font-family:var(--mono); color:var(--muted); font-size:0.8rem; text-align:center; padding:40px;">Image: SiriusB.jpg</div>
+      <svg class="star-chart" viewBox="0 0 800 480" role="img" aria-label="Sirius A and Sirius B orbit chart" style="width:100%;height:auto;display:block;background:#070b12;border-radius:8px">
+        <rect width="800" height="480" fill="#070b12"/>
+        <g fill="#8ea3b5" opacity="0.45">
+          <circle cx="40" cy="30" r="1"/><circle cx="120" cy="70" r="0.8"/><circle cx="220" cy="40" r="1"/><circle cx="340" cy="90" r="0.7"/><circle cx="480" cy="36" r="0.9"/><circle cx="620" cy="80" r="0.8"/><circle cx="740" cy="50" r="0.7"/><circle cx="90" cy="200" r="0.8"/><circle cx="700" cy="240" r="0.7"/><circle cx="160" cy="400" r="0.8"/><circle cx="640" cy="420" r="0.7"/>
+        </g>
+        <ellipse cx="360" cy="230" rx="230" ry="130" fill="none" stroke="rgba(127,240,223,0.6)" stroke-width="2" transform="rotate(-28 360 230)"/>
+        <circle cx="300" cy="250" r="11" fill="#f7fbff" stroke="#7ef0df" stroke-width="2"/>
+        <text x="318" y="236" fill="#7ef0df" font-size="18" font-weight="700" font-family="Segoe UI, sans-serif">Sirius A · α CMa A</text>
+        <text x="318" y="256" fill="#9fb2bf" font-size="13" font-family="Segoe UI, sans-serif">A1V · mag −1.46 · 9,940 K</text>
+        <circle cx="540" cy="168" r="6" fill="#efe7ff" stroke="#c9b6ff" stroke-width="2"/>
+        <text x="552" y="160" fill="#e4d9ff" font-size="18" font-weight="700" font-family="Segoe UI, sans-serif">Sirius B · Nima's Star</text>
+        <text x="552" y="180" fill="#b7a6dd" font-size="13" font-family="Segoe UI, sans-serif">DA2 white dwarf · mag 8.44 · 25,200 K</text>
+        <text x="28" y="450" fill="#9fb2bf" font-size="14" font-family="Segoe UI, sans-serif">50-year orbit. Separation swings from about 8 to 31 AU. Both stars are 8.6 light-years away in Canis Major.</text>
+      </svg>
     </section>
 
     <footer style="margin-top:18px; color:var(--muted); font-family:var(--mono); font-size:0.82rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
       <div>STAR DEDICATION LOG • OB-BAS • LOCAL</div>
-      <div><a href="https://obviouslymelissa-hub.github.io/obsidianbastion/index.html" style="color:var(--accent);text-decoration:none;font-weight:700">Vessel Profile</a></div>
+      <div><a href="index.html" style="color:var(--accent);text-decoration:none;font-weight:700">Vessel Profile</a></div>
       <div>END OF RECORD</div>
     </footer>
   </div>
@@ -789,18 +810,25 @@ NIMA, A STEADY STAR WHOSE LIGHT NEVER LEAVES OUR SKY.
 
   <script>
     // Get the first constellation image and modal
-    const constellationImg = document.querySelector('.att-card img');
+    const constellationImg = document.querySelector('.att-card .star-chart');
     const modal = document.getElementById('imageModal');
     const modalImg = document.getElementById('modalImage');
     const modalClose = document.querySelector('.modal-close');
-    
-    // Function to open modal
+
     function openModal() {
       modal.classList.add('active');
       modal.setAttribute('aria-hidden', 'false');
       if (constellationImg) {
-        modalImg.src = constellationImg.src;
-        modalImg.alt = constellationImg.alt;
+        if (modalImg) modalImg.style.display = 'none';
+        let slot = document.getElementById('modalChart');
+        if (!slot) {
+          slot = document.createElement('div');
+          slot.id = 'modalChart';
+          slot.style.width = 'min(860px, 92vw)';
+          modal.appendChild(slot);
+        }
+        slot.innerHTML = '';
+        slot.appendChild(constellationImg.cloneNode(true));
       }
       document.body.style.overflow = 'hidden'; // Prevent scrolling
       // Focus on close button for keyboard accessibility

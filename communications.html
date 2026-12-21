@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <title>Ship Communications</title>
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <link rel="stylesheet" href="app.css">
@@ -225,6 +226,28 @@
     .flex { display:flex; gap:8px; align-items:center; }
     .select { padding:8px; border-radius:8px; background: rgba(255,255,255,0.01); border:1px solid rgba(255,255,255,0.02); color:inherit; }
     .small-muted { font-size:12px; color:var(--muted); }
+    .family-wrap { max-width: 980px; margin: 0 auto 18px; }
+    .family-comms h2 { margin: 0; font-size: 1.15rem; }
+    .family-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; }
+    .family-lock, .family-open { display:flex; flex-direction:column; gap:10px; }
+    .pin-row, .compose-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .pin-row input, .compose-row input, .family-comms select {
+      background:#0c1218; color:var(--text-main); border:1px solid rgba(79,209,197,0.28);
+      border-radius:8px; padding:10px 12px; font:inherit;
+    }
+    .pin-row input { width: 140px; letter-spacing: 0.2em; }
+    .compose-row input { flex:1; min-width: 180px; }
+    .family-error { color:#ff8d9a; min-height:1.2em; font-size:0.92rem; }
+    .family-feed { max-height: 280px; overflow:auto; display:flex; flex-direction:column; gap:8px; background:rgba(0,0,0,0.22); border-radius:8px; padding:10px; }
+    .family-msg { background:rgba(255,255,255,0.03); border-radius:8px; padding:8px 10px; }
+    .crew-badge { display:inline-block; font-size:12px; font-weight:800; border-radius:999px; padding:2px 8px; margin-right:8px; }
+    .badge-captain { background:rgba(79,209,197,0.2); color:#7ef0df; }
+    .badge-co { background:rgba(255,196,87,0.18); color:#ffd27a; }
+    .badge-mech { background:rgba(192,132,252,0.2); color:#e4d4ff; }
+    .badge-gen { background:rgba(255,122,144,0.18); color:#ffb3c2; }
+    .family-time { color:var(--text-muted); font-size:12px; }
+    .family-text { margin-top:4px; line-height:1.4; }
+    button.linkish { background:transparent; color:var(--text-muted); border:0; cursor:pointer; text-decoration:underline; font-size:13px; }
   </style>
 </head>
 <body>
@@ -232,21 +255,57 @@
   <header class="site-header">
     <div class="header-inner" role="banner" aria-label="Obsidian Bastion header">
       <div class="header-left">
+        <a href="index.html" class="header-home" aria-label="Obsidian Bastion home">
         <div class="site-emblem" aria-hidden="true" title="Obsidian Bastion emblem">
-          <img src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/StrOpBoard.png" alt="Strategic Operations Board">
+          <img src="images/StrOpBoard.png" alt="Strategic Operations Board">
         </div>
         <div class="header-text" aria-label="Site title">
           <h1>Obsidian Bastion</h1>
           <h2>Ship Communications</h2>
         </div>
+        </a>
       </div>
       <div class="header-right">
-        <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/onboardcomputer.html" class="return-command-hub" aria-label="Return to Onboard Computer">← Return</a>
+        <a href="onboardcomputer.html" class="return-command-hub" aria-label="Return to Onboard Computer">← Return to Onboard Computer</a>
       </div>
     </div>
   </header>
 
   <div class="page-content">
+    <section class="panel family-wrap family-comms" aria-labelledby="family-heading">
+      <div class="family-head">
+        <div>
+          <h2 id="family-heading">Family Crew Comms</h2>
+          <div class="small-muted">PIN protected · private channel for the four crew</div>
+        </div>
+        <button id="familyLock" class="small" type="button" hidden>Lock</button>
+      </div>
+      <div id="familyLocked" class="family-lock">
+        <strong>Crew Access Required</strong>
+        <div class="small-muted">Enter the family PIN. Messages stay hidden until the channel unlocks.</div>
+        <div class="pin-row">
+          <input id="familyPin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off" aria-label="Family comms PIN">
+          <button id="familyUnlock" class="small" type="button">Unlock</button>
+        </div>
+        <div id="familyError" class="family-error" role="alert"></div>
+      </div>
+      <div id="familyOpen" class="family-open" hidden>
+        <label class="small-muted" for="familyCrew">Speaking as</label>
+        <select id="familyCrew">
+          <option>Captain Carter</option>
+          <option>Co-Captain Pep Pep</option>
+          <option>Mechanic Nima</option>
+          <option>General Melissa</option>
+        </select>
+        <div id="familyFeed" class="family-feed" aria-live="polite"></div>
+        <div id="familyOffline" class="small-muted" hidden></div>
+        <div class="compose-row">
+          <input id="familyText" type="text" maxlength="500" placeholder="Message the crew" aria-label="Family message">
+          <button id="familySend" class="small" type="button">Send</button>
+        </div>
+        <button id="familyClear" class="linkish" type="button">Clear Log</button>
+      </div>
+    </section>
     <div class="shell">
     <aside class="panel" aria-labelledby="status-heading">
       <h2 id="status-heading">Communications Status</h2>
@@ -516,31 +575,33 @@
       // Simulated greeting responses with more names and templates.
       // Produces 1-3 inbound messages (small delay between them) and may reference last outbound text.
       const responderPool = [
-        'Relay-7',
-        'Deep Echo',
-        'New Planet Authority',
-        'Voyager Relay',
-        'AI-Node 42',
-        'Sirius Station',
-        'Haven Outpost',
-        'Orchid Relay',
-        'Atlas Beacon'
+        'Relay-7', 'Deep Echo', 'New Planet Authority', 'Voyager Relay', 'AI-Node 42',
+        'Sirius Station', 'Haven Outpost', 'Orchid Relay', 'Atlas Beacon',
+        'Strategic Operations Board', 'Canis Watch', 'Nursery Drift', 'Gate Alpha',
+        'Pep Pep on the bridge', 'Nima in engineering', 'Captain Carter',
+        'M31 Lookout', 'Vega Relay', 'Proplyd Choir', 'Quiet Comet'
       ];
-
       const templates = [
         "Hello {ship}, this is {responder}. We read you loud and clear.",
         "Greetings from {responder}. Acknowledged: we received your transmission.",
-        "Hi {ship}! {responder} here. Good to hear from you — please repeat if transmission is broken.",
         "{responder} reporting. Signal stable. Welcome, {ship}.",
-        "Message received by {responder}. Stand by for further instructions.",
-        "👋 Hello {ship} — {responder} here. Nice to connect.",
+        "Message received by {responder}. Stand by for a course correction.",
         "This is {responder}. We copy your last message. Over.",
-        "{responder} here: we received: \"{snippet}\" — confirm intent.",
-        "Attention {ship}: your transmission was faint but readable. Respond when able. — {responder}",
-        "This is {responder}. Friendly reminder: transmissions may be delayed in this sector.",
-        "Incoming to {ship}: all systems nominal on our end. — {responder}",
-        "{responder} to {ship}: we will relay your message to nearby units.",
-        "Unknown origin acknowledged. Hello {ship} — {responder} signing on."
+        "{responder} here: we received \"{snippet}\" — confirm intent.",
+        "Attention {ship}: your hail was faint but friendly. — {responder}",
+        "{responder} to {ship}: a pale anomaly is drifting two degrees off your bow. Worth a scout.",
+        "Strategic note from {responder}: shields like a yellow drift today. Save the red wave for after lunch.",
+        "{responder}: Carter, the winter stars are bright. Sirius is holding station.",
+        "Engineering ping from {responder}. Thruster capacitors are happy. Helm thrust stays on the helm.",
+        "{ship}, {responder} found a crystal glint in the debris. Bag it for the lab.",
+        "Playful hail: {responder} says the lounge kettle is on if you come about.",
+        "{responder}: sector tip — TRAPPIST-1e is the cozy one. Vega Relay will hold your mail.",
+        "Unknown craft, cheerful: we like your paint job, {ship}. — {responder}",
+        "{responder} briefing: diagnostics show one noisy sensor. A short recalibration should clear it.",
+        "Deep-space anomaly watch, {responder}: gravity feels polite. No course change required.",
+        "{responder} to {ship}: we will relay \"{snippet}\" to the family fleet.",
+        "Canis Watch: Sirius A and B are still dancing. Nima's star sends a wave.",
+        "{responder}: if you are bored, roll a new mission on the home board and fly it."
       ];
 
       function pickResponder(lastOutbound) {
@@ -706,10 +767,206 @@
       };
     })();
   </script>
+  <script>
+    (function(){
+      const CREW = ['Captain Carter','Co-Captain Pep Pep','Mechanic Nima','General Melissa'];
+      const PIN_KEY = 'ob_family_comms_pin';
+      const CREW_KEY = 'ob_family_comms_crew';
+      const locked = document.getElementById('familyLocked');
+      const open = document.getElementById('familyOpen');
+      const pinInput = document.getElementById('familyPin');
+      const unlockBtn = document.getElementById('familyUnlock');
+      const lockBtn = document.getElementById('familyLock');
+      const errorEl = document.getElementById('familyError');
+      const crewSel = document.getElementById('familyCrew');
+      const feed = document.getElementById('familyFeed');
+      const textInput = document.getElementById('familyText');
+      const sendBtn = document.getElementById('familySend');
+      const clearBtn = document.getElementById('familyClear');
+      const offline = document.getElementById('familyOffline');
+      let pin = '';
+      let timer = null;
+      let offlineMode = false;
+
+      function badgeClass(sender){
+        if (sender === 'Captain Carter') return 'badge-captain';
+        if (sender === 'Co-Captain Pep Pep') return 'badge-co';
+        if (sender === 'Mechanic Nima') return 'badge-mech';
+        return 'badge-gen';
+      }
+      function showError(msg){ errorEl.textContent = msg || ''; }
+      function setUnlocked(on){
+        locked.hidden = on;
+        open.hidden = !on;
+        lockBtn.hidden = !on;
+        if (!on) {
+          feed.replaceChildren();
+          offline.hidden = true;
+          stopPoll();
+        }
+      }
+      async function callApi(method, body){
+        const headers = { 'X-Comms-Pin': pin };
+        const opts = { method: method, headers: headers, cache: 'no-store' };
+        if (body) {
+          headers['content-type'] = 'application/json';
+          opts.body = JSON.stringify(body);
+        }
+        let res;
+        try {
+          res = await fetch('/api/comms', opts);
+        } catch (e) {
+          const err = new Error('offline');
+          err.offline = true;
+          throw err;
+        }
+        if (res.status === 404 || res.status === 501 || res.status === 503) {
+          const err = new Error('offline');
+          err.offline = true;
+          throw err;
+        }
+        let data = {};
+        try { data = await res.json(); } catch (e) { data = {}; }
+        if (res.status === 401 || data.ok === false && /pin/i.test(data.error || '')) {
+          const err = new Error(data.error || 'Invalid PIN');
+          err.denied = true;
+          throw err;
+        }
+        if (!res.ok || data.ok === false) {
+          const err = new Error(data.error || 'Request failed');
+          throw err;
+        }
+        return data;
+      }
+      function render(messages){
+        const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
+        feed.replaceChildren();
+        if (!messages || !messages.length) {
+          const empty = document.createElement('div');
+          empty.className = 'small-muted';
+          empty.textContent = 'No family messages yet.';
+          feed.appendChild(empty);
+          return;
+        }
+        messages.forEach(function(m){
+          const row = document.createElement('div');
+          row.className = 'family-msg';
+          const who = document.createElement('span');
+          who.className = 'crew-badge ' + badgeClass(m.sender);
+          who.textContent = m.sender || 'Crew';
+          const when = document.createElement('span');
+          when.className = 'family-time';
+          const ts = m.ts ? new Date(m.ts) : null;
+          when.textContent = ts && !isNaN(ts.getTime()) ? ts.toLocaleString() : '';
+          const text = document.createElement('div');
+          text.className = 'family-text';
+          text.textContent = m.text || '';
+          row.appendChild(who);
+          row.appendChild(when);
+          row.appendChild(text);
+          feed.appendChild(row);
+        });
+        if (atBottom) feed.scrollTop = feed.scrollHeight;
+      }
+      function markOffline(){
+        offlineMode = true;
+        offline.hidden = false;
+        offline.textContent = 'The private channel is not on this preview. Open the Cloudflare Pages site to send family messages.';
+        feed.replaceChildren();
+      }
+      async function refresh(){
+        if (!pin || offlineMode) return;
+        try {
+          const data = await callApi('GET');
+          render(data.messages || []);
+        } catch (e) {
+          if (e.offline) markOffline();
+          else if (e.denied) lockOut('That PIN is not accepted.');
+        }
+      }
+      function startPoll(){
+        stopPoll();
+        timer = setInterval(function(){
+          if (document.hidden) return;
+          refresh();
+        }, 4000);
+      }
+      function stopPoll(){
+        if (timer) { clearInterval(timer); timer = null; }
+      }
+      function lockOut(msg){
+        pin = '';
+        localStorage.removeItem(PIN_KEY);
+        setUnlocked(false);
+        showError(msg || '');
+        pinInput.value = '';
+      }
+      async function unlockWith(value){
+        pin = (value || '').trim();
+        showError('');
+        offlineMode = false;
+        try {
+          await callApi('POST', { action: 'verify', pin: pin });
+        } catch (e) {
+          if (e.offline) {
+            pin = '';
+            showError('Family comms is only available on the Cloudflare Pages site.');
+            return;
+          }
+          lockOut(e.denied ? 'That PIN is not accepted.' : (e.message || 'Could not unlock.'));
+          return;
+        }
+        localStorage.setItem(PIN_KEY, pin);
+        const savedCrew = localStorage.getItem(CREW_KEY);
+        if (savedCrew && CREW.indexOf(savedCrew) !== -1) crewSel.value = savedCrew;
+        setUnlocked(true);
+        await refresh();
+        startPoll();
+      }
+      unlockBtn.addEventListener('click', function(){ unlockWith(pinInput.value); });
+      pinInput.addEventListener('keydown', function(e){ if (e.key === 'Enter') unlockWith(pinInput.value); });
+      lockBtn.addEventListener('click', function(){ lockOut(''); });
+      crewSel.addEventListener('change', function(){ localStorage.setItem(CREW_KEY, crewSel.value); });
+      async function sendFamily(){
+        const text = textInput.value.trim();
+        if (!text || offlineMode) return;
+        sendBtn.disabled = true;
+        try {
+          const data = await callApi('POST', { action: 'send', pin: pin, sender: crewSel.value, text: text });
+          textInput.value = '';
+          render(data.messages || []);
+          feed.scrollTop = feed.scrollHeight;
+        } catch (e) {
+          if (e.offline) markOffline();
+          else if (e.denied) lockOut('That PIN is not accepted.');
+          else showError(e.message || 'Send failed.');
+        }
+        sendBtn.disabled = false;
+      }
+      sendBtn.addEventListener('click', sendFamily);
+      textInput.addEventListener('keydown', function(e){ if (e.key === 'Enter') sendFamily(); });
+      clearBtn.addEventListener('click', async function(){
+        if (offlineMode) return;
+        if (!confirm('Clear the family message log?')) return;
+        try {
+          const data = await callApi('POST', { action: 'clear', pin: pin });
+          render(data.messages || []);
+        } catch (e) {
+          if (e.denied) lockOut('That PIN is not accepted.');
+          else if (e.offline) markOffline();
+        }
+      });
+      document.addEventListener('visibilitychange', function(){
+        if (!document.hidden && pin && !offlineMode && !open.hidden) refresh();
+      });
+      const stored = localStorage.getItem(PIN_KEY) || '';
+      if (stored) unlockWith(stored);
+    })();
+  </script>
 
   <footer style="text-align:center;color:var(--muted);padding:24px 0 40px;border-top:1px solid rgba(255,255,255,0.03);margin-top:18px;font-style:italic;max-width:980px;margin-left:auto;margin-right:auto;">
     <div style="margin-bottom:12px">
-      <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/index.html" style="color:var(--accent);text-decoration:none;font-weight:600">Vessel Profile</a>
+      <a href="index.html" style="color:var(--accent);text-decoration:none;font-weight:600">Vessel Profile</a>
     </div>
     &copy; 2026 - Turning Imagination Into Galactic Frontiers.
   </footer>

@@ -105,12 +105,25 @@ function renderSystems(){
   });
 }
 
+function publishNav(){
+  window.__navBridge = { system: currentSystem, planet: currentPlanet, custom: currentCustom };
+  try { window.dispatchEvent(new CustomEvent('nav:update')); } catch(e) {}
+}
+function withMode(query){
+  const mode = new URLSearchParams(location.search).get('mode');
+  if(mode) query.set('mode', mode);
+  const s = query.toString();
+  return s ? ('?' + s) : location.pathname;
+}
+
 function renderPlanets(systemId){
   const sys = catalog.systems.find(s=>s.id===systemId);
   const list = $('planetsList');
   if(!list) return;
   list.innerHTML = '';
   if(!sys) return;
+  currentSystem = sys;
+  if(currentPlanet && !sys.planets.some(p => p.id === currentPlanet.id)) currentPlanet = null;
   const systemTitle = $('systemTitle');
   if(systemTitle) systemTitle.textContent = sys.name;
   sys.planets.forEach(p=>{
@@ -125,6 +138,7 @@ function renderPlanets(systemId){
   });
   // ensure large map shows this system (and any current custom)
   renderMapLarge(sys, currentPlanet, currentCustom);
+  publishNav();
 }
 
 function renderDetails(sysId, planetId){
@@ -149,217 +163,197 @@ function renderDetails(sysId, planetId){
   if(planetOrbit) planetOrbit.textContent = p.orbitalAU + ' AU';
   if(planetRadius) planetRadius.textContent = p.radiusEarth + ' R⊕';
   renderMapLarge(sys, p, null);
+  publishNav();
 }
 
 /* Selection handlers */
 function selectSystem(systemId){
   renderPlanets(systemId);
-  history.replaceState({}, '', `?system=${encodeURIComponent(systemId)}`);
+  const q = new URLSearchParams();
+  q.set('system', systemId);
+  history.replaceState({}, '', withMode(q));
 }
 
 function selectPlanet(systemId, planetId){
   renderDetails(systemId, planetId);
-  history.replaceState({}, '', `?system=${encodeURIComponent(systemId)}&planet=${encodeURIComponent(planetId)}`);
+  const q = new URLSearchParams();
+  q.set('system', systemId);
+  q.set('planet', planetId);
+  history.replaceState({}, '', withMode(q));
 }
 
 /* Map rendering (shows current-location and destination).
    New behaviour: if either the saved location is a custom OR the current destination is custom,
    we enter "minimal mode" and DO NOT render other planets — only the two markers (origin + dest).
 */
+const MAP_W = 1000;
+const MAP_H = 480;
+
+function anchors(sys, W, H, sysIndex, renderTwo){
+  const n = Math.max((sys && sys.planets && sys.planets.length) || 1, 1);
+  const left = renderTwo ? (sysIndex === 0 ? 78 : W * 0.55) : 86;
+  const width = renderTwo ? W * 0.36 : (W - left - 46);
+  return { n, starX: left, starY: H * 0.50, slot: width / (n + 0.65), width };
+}
+function bodyXY(sys, index, W, H, sysIndex, renderTwo){
+  const a = anchors(sys, W, H, sysIndex, renderTwo);
+  return {
+    x: a.starX + a.slot * (index + 1),
+    y: a.starY + (index % 2 === 0 ? -34 : 40),
+    starX: a.starX,
+    starY: a.starY
+  };
+}
+function planetVisual(pl){
+  const n = (pl.name || '').toLowerCase();
+  const t = (pl.type || '').toLowerCase();
+  let fill = `hsl(${((pl.index || 1) * 36) % 360}, 52%, 62%)`;
+  let ring = false;
+  let r = 8;
+  if(n.includes('mercury')) { fill = '#b5b1a8'; r = 5.5; }
+  else if(n.includes('venus')) { fill = '#e6c27a'; r = 8; }
+  else if(n.includes('earth')) { fill = '#3d9ad6'; r = 8.5; }
+  else if(n.includes('mars')) { fill = '#c45c3e'; r = 6.5; }
+  else if(n.includes('jupiter')) { fill = '#d4a574'; r = 15; }
+  else if(n.includes('saturn')) { fill = '#e7d7a8'; r = 13; ring = true; }
+  else if(n.includes('uranus')) { fill = '#7ee0d6'; r = 10; ring = true; }
+  else if(n.includes('neptune')) { fill = '#4166d6'; r = 10; }
+  else if(n.includes('pluto')) { fill = '#cbb6a0'; r = 5; }
+  else if(n.includes('carter')) { fill = '#fff1b8'; r = 13; }
+  else if(t.includes('gas')) { fill = '#e0b07a'; r = 14; }
+  else if(t.includes('ice')) { fill = '#7eb6e6'; r = 11; }
+  else if(t.includes('white')) { fill = '#dbe7ff'; r = 7; }
+  else if(t.includes('star')) { fill = '#fff6d0'; r = 12; }
+  else if(t.includes('station') || t.includes('relay')) { fill = '#9be7c6'; r = 6; }
+  else if(t.includes('super')) { fill = '#6fbfa8'; r = 9; }
+  else if(t.includes('dwarf')) { fill = '#d2c2ae'; r = 5.5; }
+  return { fill, ring, r };
+}
+function shipMarkup(x, y){
+  return `<g id="shipLarge" class="ship" transform="translate(${x},${y})">
+      <ellipse cx="-6" cy="10" rx="18" ry="7" fill="rgba(79,209,197,0.45)"></ellipse>
+      <image href="images/ob-ship.png" x="-40" y="-28" width="80" height="58" preserveAspectRatio="xMidYMid meet"></image>
+    </g>`;
+}
+function youHere(x, y){
+  const labelX = x > 700 ? x - 118 : x + 18;
+  const labelY = y - 30;
+  return `<g class="you-here-label">
+      <rect x="${labelX - 6}" y="${labelY - 14}" rx="6" ry="6" width="108" height="20" fill="rgba(0,0,0,0.55)"></rect>
+      <text x="${labelX}" y="${labelY}" fill="#fff4c8" font-size="12" font-weight="700">You are here</text>
+    </g>`;
+}
+function starMarkup(sys, W, H, sysIndex, renderTwo){
+  const a = anchors(sys, W, H, sysIndex, renderTwo);
+  return `<g data-sys="${sys.id}">
+      <circle cx="${a.starX}" cy="${a.starY}" r="16" fill="#ffe7a3" stroke="#fff6d2" stroke-width="2"></circle>
+      <circle cx="${a.starX}" cy="${a.starY}" r="7" fill="#fffaf0"></circle>
+      <text x="${a.starX}" y="${a.starY - 24}" text-anchor="middle" fill="#e7f6ff" font-size="13" font-weight="700">${escapeHtml(sys.name)}</text>
+    </g>`;
+}
+function planetMarkup(sys, pl, W, H, sysIndex, renderTwo, highlighted){
+  const idx = sys.planets.indexOf(pl);
+  const pos = bodyXY(sys, idx, W, H, sysIndex, renderTwo);
+  const vis = planetVisual(pl);
+  const labelY = (idx % 2 === 0) ? (pos.y - vis.r - 8) : (pos.y + vis.r + 14);
+  const ring = vis.ring ? `<ellipse cx="${pos.x}" cy="${pos.y}" rx="${vis.r + 11}" ry="${Math.max(3, vis.r * 0.38)}" fill="none" stroke="rgba(255,236,196,0.85)" stroke-width="2" transform="rotate(-18 ${pos.x} ${pos.y})"></ellipse>` : '';
+  const stroke = highlighted ? 'stroke="#7ef0df" stroke-width="3"' : 'stroke="rgba(255,255,255,0.25)" stroke-width="1"';
+  return `<g class="planet-group" data-id="${pl.id}" data-system="${sys.id}">
+      ${ring}
+      <circle class="planet ${highlighted ? 'selected-planet' : ''}" data-id="${pl.id}" cx="${pos.x}" cy="${pos.y}" r="${vis.r}" fill="${vis.fill}" ${stroke}></circle>
+      <text x="${pos.x}" y="${labelY}" text-anchor="middle" fill="#d5e6f2" font-size="12">${escapeHtml(pl.name)}</text>
+    </g>`;
+}
+
 function renderMapLarge(destSystem, highlightedPlanet, customDest){
   const svg = $('mapSvgLarge');
   if(!svg) return;
+  svg.setAttribute('viewBox', `0 0 ${MAP_W} ${MAP_H}`);
   svg.innerHTML = '';
   if(!destSystem) return;
-  const W = 1000, H = 320;
-  const marginLeft = 120;
-  const marginRight = 80;
+  const W = MAP_W, H = MAP_H;
   const loc = loadLocation();
-  const savedLocSystem = loc ? catalog.systems.find(s=>s.id===loc.system) : null;
-  const destinationSystem = destSystem;
-
-  // Determine minimal mode: saved location is a custom OR destination is a custom
   const savedCustom = (() => {
     if(!loc) return null;
-    const customs = loadCustoms();
-    return customs.find(c => c.id === loc.planet) || null;
+    return loadCustoms().find(c => c.id === loc.planet) || null;
   })();
   const minimalMode = Boolean(savedCustom || customDest);
-
-  // For minimal mode we still may need two systems if origin and destination are on different systems
   const originSystem = savedCustom ? catalog.systems.find(s => s.id === savedCustom.system) : (loc ? catalog.systems.find(s=>s.id===loc.system) : null);
-  const destSys = customDest ? catalog.systems.find(s => s.id === customDest.system) : destinationSystem;
+  const destSys = customDest ? catalog.systems.find(s => s.id === customDest.system) : destSystem;
   const twoSystem = originSystem && destSys && originSystem.id !== destSys.id && minimalMode;
 
-  const starXFor = (index) => {
-    if(!twoSystem) return marginLeft;
-    return index === 0 ? marginLeft : (W - marginRight - 140);
-  };
-
-  // Draw stars only (no planet lists) when minimalMode; otherwise draw full system with planets
   if(minimalMode){
-    // systems to render: origin (0) and maybe destination (1)
     const systemsToRender = twoSystem ? [originSystem, destSys] : [destSys];
-    systemsToRender.forEach((sys, idx) => {
-      const starX = starXFor(idx);
-      const starY = H/2;
-      svg.innerHTML += `<g data-sys="${sys.id}">
-        <circle class="star" cx="${starX}" cy="${starY}" r="14"></circle>
-        <text x="${starX+20}" y="${starY+6}" fill="#bfe6ff" font-size="13">${escapeHtml(sys.name)}</text>
-      </g>`;
-    });
-
-    // compute origin coords (could be custom or catalog)
-    let originCoords = { x: starXFor(0), y: H/2 };
+    systemsToRender.forEach((sys, idx) => { svg.innerHTML += starMarkup(sys, W, H, idx, twoSystem); });
+    let origin = bodyXY(destSys, 0, W, H, 0, twoSystem);
+    origin = { x: anchors(destSys, W, H, 0, twoSystem).starX, y: anchors(destSys, W, H, 0, twoSystem).starY };
     if(savedCustom){
-      const idx = twoSystem ? 0 : 0;
-      originCoords = getCoordsForCustom(originSystem, savedCustom, W, H, idx, twoSystem);
-    } else if (loc && loc.system && loc.planet){
-      const idx = twoSystem ? 0 : 0;
-      originCoords = getPlanetCoordsLarge(originSystem || destSys, loc.planet, W, H, idx, twoSystem) || originCoords;
+      origin = getCoordsForCustom(originSystem, savedCustom, W, H, 0, twoSystem);
+    } else if(loc && loc.planet && originSystem){
+      const c = getPlanetCoordsLarge(originSystem, loc.planet, W, H, 0, twoSystem);
+      if(c) origin = c;
     }
-
-    // compute destination coords
     let destCoords = null;
     if(customDest){
-      const destIdx = twoSystem ? 1 : 0;
-      destCoords = getCoordsForCustom(destSys, customDest, W, H, destIdx, twoSystem);
-    } else if (highlightedPlanet){
-      const destIdx = twoSystem ? 1 : 0;
-      destCoords = getPlanetCoordsLarge(destSys, highlightedPlanet.id, W, H, destIdx, twoSystem);
+      destCoords = getCoordsForCustom(destSys, customDest, W, H, twoSystem ? 1 : 0, twoSystem);
+    } else if(highlightedPlanet){
+      destCoords = getPlanetCoordsLarge(destSys, highlightedPlanet.id, W, H, twoSystem ? 1 : 0, twoSystem);
     }
-
-    // draw ship (origin)
-    svg.innerHTML += `<g id="shipLarge" class="ship" transform="translate(${originCoords.x},${originCoords.y})">
-        <circle class="ship-core" cx="0" cy="0" r="8"></circle>
-        <path class="ship-tail" d="M-12 -4 L-22 0 L-12 4 Z" transform="translate(-3,0)"></path>
-      </g>`;
-
-    // separate "You are here" label offset to avoid overlap
-    const labelOffsetX = (originCoords.x > W * 0.6) ? -120 : 14;
-    const labelX = originCoords.x + labelOffsetX;
-    const labelY = originCoords.y - 10;
-    const labelText = 'You are here';
-    const rectWidth = Math.max(80, Math.min(220, labelText.length * 7 + 16));
-    svg.innerHTML += `<g class="you-here-label" transform="translate(0,0)">
-        <rect x="${labelX - 6}" y="${labelY - 14}" rx="6" ry="6" width="${rectWidth}" height="22" fill="rgba(0,0,0,0.45)"></rect>
-        <text x="${labelX}" y="${labelY}" fill="#ffd" font-size="12" font-weight="700">${escapeHtml(labelText)}</text>
-      </g>`;
-
-    // draw destination marker if available
+    svg.innerHTML += shipMarkup(origin.x, origin.y);
+    svg.innerHTML += youHere(origin.x, origin.y);
     if(destCoords){
-      svg.innerHTML += `<g class="destination-group" data-id="${customDest ? customDest.id : highlightedPlanet.id}" data-system="${destSys.id}">
-        <circle class="destination" cx="${destCoords.x}" cy="${destCoords.y}" r="${Math.max(8, (customDest?customDest.radiusEarth:highlightedPlanet.radiusEarth) * 5)}" fill="#ff9" stroke="#ffb766" stroke-width="1.6"></circle>
-        <text x="${destCoords.x+12}" y="${destCoords.y+4}" fill="#ffd" font-size="13" font-weight="700">${escapeHtml(customDest ? customDest.name : highlightedPlanet.name)}</text>
+      const name = customDest ? customDest.name : highlightedPlanet.name;
+      svg.innerHTML += `<g class="destination-group">
+        <circle class="destination" cx="${destCoords.x}" cy="${destCoords.y}" r="10" fill="#ffd27a" stroke="#ffb766" stroke-width="2"></circle>
+        <text x="${destCoords.x}" y="${destCoords.y + 24}" text-anchor="middle" fill="#ffe7b0" font-size="13" font-weight="700">${escapeHtml(name)}</text>
       </g>`;
     }
-
   } else {
-    // Normal (non-minimal) mode: render full destination system (with planets) and saved location marker if applicable
-    const systemsToRender = [destinationSystem];
-    systemsToRender.forEach((sys, idx) => {
-      const starX = starXFor(idx);
-      const starY = H/2;
-      svg.innerHTML += `<g data-sys="${sys.id}">
-        <circle class="star" cx="${starX}" cy="${starY}" r="14"></circle>
-        <text x="${starX+20}" y="${starY+6}" fill="#bfe6ff" font-size="13">${escapeHtml(sys.name)}</text>
-      </g>`;
-      const maxAU = Math.max(...sys.planets.map(pp=>pp.orbitalAU));
-      const span = (W - marginLeft - marginRight);
-      sys.planets.forEach((pl, pidx) => {
-        const jitterY = ((pidx % 3) - 1) * 14;
-        const x = starX + 60 + (pl.orbitalAU / (maxAU || 1)) * (span - 120);
-        const y = starY + jitterY;
-        const r = Math.max(6, Math.min(16, pl.radiusEarth * 5));
-        const isDestination = (destinationSystem.id === sys.id && highlightedPlanet && pl.id === highlightedPlanet.id && !customDest);
-        const fill = isDestination ? '#ffbf6e' : '#88c2ff';
-        const strokeClass = isDestination ? 'selected-planet' : '';
-        svg.innerHTML += `<g class="planet-group" data-id="${pl.id}" data-system="${sys.id}">
-          <circle class="planet ${strokeClass}" data-id="${pl.id}" cx="${x}" cy="${y}" r="${r}" fill="${fill}"></circle>
-          <text x="${x-24}" y="${y+28}" fill="#9aa6c0" font-size="12">${escapeHtml(pl.name)}</text>
-        </g>`;
-      });
+    svg.innerHTML += starMarkup(destSystem, W, H, 0, false);
+    destSystem.planets.forEach(pl => {
+      const highlighted = highlightedPlanet && pl.id === highlightedPlanet.id;
+      svg.innerHTML += planetMarkup(destSystem, pl, W, H, 0, false, highlighted);
     });
-
-    // draw the ship (current location) if exists
-    let shipPos = {x: marginLeft, y: H/2};
-    if(loc){
-      const isLocInRendered = savedLocSystem && savedLocSystem.id === destinationSystem.id;
-      if(isLocInRendered){
-        const coords = getPlanetCoordsLarge(destinationSystem, loc.planet, W, H, 0, false);
-        if(coords) shipPos = coords;
-      } else {
-        shipPos = {x: marginLeft, y: H/2};
-      }
+    let shipPos = { x: anchors(destSystem, W, H, 0, false).starX, y: anchors(destSystem, W, H, 0, false).starY };
+    if(loc && loc.system === destSystem.id && loc.planet){
+      const coords = getPlanetCoordsLarge(destSystem, loc.planet, W, H, 0, false);
+      if(coords) shipPos = coords;
     }
-    svg.innerHTML += `<g id="shipLarge" class="ship" transform="translate(${shipPos.x},${shipPos.y})">
-        <circle class="ship-core" cx="0" cy="0" r="8"></circle>
-        <path class="ship-tail" d="M-12 -4 L-22 0 L-12 4 Z" transform="translate(-3,0)"></path>
-      </g>`;
-    // small label
-    const labelOffsetX = (shipPos.x > W * 0.6) ? -120 : 14;
-    const labelX = shipPos.x + labelOffsetX;
-    const labelY = shipPos.y - 10;
-    svg.innerHTML += `<g class="you-here-label" transform="translate(0,0)">
-        <rect x="${labelX - 6}" y="${labelY - 14}" rx="6" ry="6" width="${Math.max(80, 14*7)}" height="22" fill="rgba(0,0,0,0.45)"></rect>
-        <text x="${labelX}" y="${labelY}" fill="#ffd" font-size="12" font-weight="700">You are here</text>
-      </g>`;
-
-    // draw destination if highlighted
-    if(highlightedPlanet){
-      const destCoords = getPlanetCoordsLarge(destinationSystem, highlightedPlanet.id, W, H, 0, false);
-      if(destCoords){
-        svg.innerHTML += `<g class="destination-group" data-id="${highlightedPlanet.id}" data-system="${destinationSystem.id}">
-          <circle class="destination" cx="${destCoords.x}" cy="${destCoords.y}" r="${Math.max(8, highlightedPlanet.radiusEarth * 5)}" fill="#ff9" stroke="#ffb766" stroke-width="1.6"></circle>
-          <text x="${destCoords.x+12}" y="${destCoords.y+4}" fill="#ffd" font-size="13" font-weight="700">${escapeHtml(highlightedPlanet.name)}</text>
-        </g>`;
-      }
-    }
+    svg.innerHTML += shipMarkup(shipPos.x, shipPos.y);
+    svg.innerHTML += youHere(shipPos.x, shipPos.y);
   }
 
-  // attach click handlers for catalog planets (only present in non-minimal mode)
-  svg.querySelectorAll('.planet-group').forEach(g=>{
-    g.addEventListener('click', (e)=>{
-      const pid = g.getAttribute('data-id');
-      const sid = g.getAttribute('data-system');
-      selectPlanet(sid, pid);
+  svg.querySelectorAll('.planet-group').forEach(g => {
+    g.addEventListener('click', () => {
+      selectPlanet(g.getAttribute('data-system'), g.getAttribute('data-id'));
     });
   });
 }
 
-/* get coords for custom location (same logic as planet coords but using custom.orbitalAU) */
-function getCoordsForCustom(sys, custom, W = 1000, H = 320, sysIndex = 0, renderTwo = false){
-  const marginLeft = 120;
-  const marginRight = 80;
-  const starX = renderTwo ? (sysIndex === 0 ? marginLeft : (W - marginRight - 140)) : marginLeft;
-  const starY = H/2;
-  const maxAU = Math.max(...sys.planets.map(pp=>pp.orbitalAU));
-  const span = (renderTwo ? (W - marginLeft - marginRight - 200) : (W - marginLeft - marginRight));
-  const idx = sys.planets.length; // place after others for jitter calc
-  const jitterY = ((idx % 3) - 1) * 14;
-  const x = starX + 60 + (custom.orbitalAU / (Math.max(maxAU, custom.orbitalAU) || 1)) * (span - 120);
-  const y = starY + jitterY;
-  return {x, y};
+function clampInsideMap(pt, W, H){
+  const minX = Math.max(110, W * 0.20);
+  const maxX = Math.min(W - 110, W * 0.78);
+  const minY = 110;
+  const maxY = H - 110;
+  return {
+    x: Math.max(minX, Math.min(maxX, pt.x)),
+    y: Math.max(minY, Math.min(maxY, pt.y)),
+    starX: pt.starX,
+    starY: pt.starY
+  };
+}
+function getCoordsForCustom(sys, custom, W = MAP_W, H = MAP_H, sysIndex = 0, renderTwo = false){
+  if(!sys) return { x: Math.min(W * 0.5, W - 110), y: H/2 };
+  return clampInsideMap(bodyXY(sys, sys.planets.length, W, H, sysIndex, renderTwo), W, H);
 }
 
-/* get planet coords for large map */
-function getPlanetCoordsLarge(sys, planetId, W = 1000, H = 320, sysIndex = 0, renderTwo = false){
-  const marginLeft = 120;
-  const marginRight = 80;
-  const starX = renderTwo ? (sysIndex === 0 ? marginLeft : (W - marginRight - 140)) : marginLeft;
-  const starY = H/2;
+function getPlanetCoordsLarge(sys, planetId, W = MAP_W, H = MAP_H, sysIndex = 0, renderTwo = false){
+  if(!sys) return null;
   const pl = sys.planets.find(p => p.id === planetId);
   if(!pl) return null;
-  const maxAU = Math.max(...sys.planets.map(pp=>pp.orbitalAU));
-  const span = (renderTwo ? (W - marginLeft - marginRight - 200) : (W - marginLeft - marginRight));
-  const idx = sys.planets.indexOf(pl);
-  const jitterY = ((idx % 3) - 1) * 14;
-  const x = starX + 60 + (pl.orbitalAU / (maxAU || 1)) * (span - 120);
-  const y = starY + jitterY;
-  return {x, y};
+  return bodyXY(sys, sys.planets.indexOf(pl), W, H, sysIndex, renderTwo);
 }
 
-/* parse destination */
 function parseDestination(text){
   if(!text) return null;
   const raw = text.trim();
@@ -455,23 +449,37 @@ async function travelToCurrent(mode = 'regular'){
   let target = null;
   if(currentCustom){
     const destIdx = twoSystem ? 1 : 0;
-    target = getCoordsForCustom(destSys, currentCustom, 1000, 320, destIdx, twoSystem);
+    target = getCoordsForCustom(destSys, currentCustom, 1000, 480, destIdx, twoSystem);
   } else {
     const destIdx = twoSystem ? 1 : 0;
-    target = getPlanetCoordsLarge(currentSystem, currentPlanet.id, 1000, 320, destIdx, twoSystem);
+    target = getPlanetCoordsLarge(currentSystem, currentPlanet.id, 1000, 480, destIdx, twoSystem);
   }
   if(!target){ updateOverallStatus('Unable to navigate to target'); return; }
 
-  await animateShipToLarge(target.x, target.y, opts, (p)=> updateOverallStatus(`In transit… ${Math.round(p*100)}%`, p));
+  const destName = currentCustom ? currentCustom.name : (currentPlanet && currentPlanet.name);
+  document.getElementById('navViewport')?.scrollIntoView({ behavior:'smooth', block:'start' });
+  const fx = (typeof window.playTravelCinematic === 'function') ? window.playTravelCinematic(mode || 'regular', destName || 'destination') : null;
+  if(mode === 'warp' || mode === 'hyper'){
+    if(fx) await fx;
+    opts.duration = mode === 'hyper' ? 2600 : 2900;
+    await animateShipToLarge(target.x, target.y, opts, (p)=> updateOverallStatus(`In transit… ${Math.round(p*100)}%`, p));
+  } else {
+    opts.duration = 1500;
+    await Promise.all([
+      animateShipToLarge(target.x, target.y, opts, (p)=> updateOverallStatus(`In transit… ${Math.round(p*100)}%`, p)),
+      fx || Promise.resolve()
+    ]);
+  }
 
   if(currentCustom){
-    saveLocation({ system: currentCustom.system, planet: currentCustom.id });
+    saveLocation({ system: currentCustom.system, planet: currentCustom.id, name: currentCustom.name, systemName: destSys && destSys.name });
   } else {
-    saveLocation({ system: currentSystem.id, planet: currentPlanet.id });
+    saveLocation({ system: currentSystem.id, planet: currentPlanet.id, name: currentPlanet.name, systemName: currentSystem.name });
   }
   updateOverallStatus('Arrived', 1);
   setTimeout(()=> updateOverallStatus('Idle'), 900);
   renderMapLarge(currentSystem || catalog.systems[0], currentPlanet, currentCustom);
+  publishNav();
 }
 
 /* Favorites list UI (from pb_favorites) */
@@ -776,6 +784,13 @@ async function start(){
     if(first) selectSystem(first.id);
   }
   updateOverallStatus('Idle');
+  publishNav();
+  const destParam = urlParams.get('dest');
+  if(destParam){
+    const input = $('customGotoInput');
+    if(input) input.value = destParam;
+    await goToTypedDestination(destParam, 'warp');
+  }
 }
 
 function escapeHtml(str){ return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }

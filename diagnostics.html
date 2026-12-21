@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <title>Diagnostics</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="app.css" />
@@ -400,16 +401,18 @@
   <header class="site-header">
     <div class="header-inner" role="banner" aria-label="Obsidian Bastion header">
       <div class="header-left">
+        <a href="index.html" class="header-home" aria-label="Obsidian Bastion home">
         <div class="site-emblem" aria-hidden="true" title="Obsidian Bastion emblem">
-          <img src="https://obviouslymelissa-hub.github.io/obsidianbastion/images/StrOpBoard.png" alt="Strategic Operations Board">
+          <img src="images/StrOpBoard.png" alt="Strategic Operations Board">
         </div>
         <div class="header-text" aria-label="Site title">
           <h1>Obsidian Bastion</h1>
           <h2>Diagnostics</h2>
         </div>
+        </a>
       </div>
       <div class="header-right">
-        <a href="https://obviouslymelissa-hub.github.io/obsidianbastion/onboardcomputer.html" class="return-command-hub" aria-label="Return to Onboard Computer">← Return</a>
+        <a href="onboardcomputer.html" class="return-command-hub" aria-label="Return to Onboard Computer">← Return to Onboard Computer</a>
       </div>
     </div>
   </header>
@@ -589,7 +592,7 @@
         "Check scrubber filter status and replace if saturated.",
         "Verify scrubber power supply and control signals.",
         "Run scrubber self-test and monitor for normal cycling.",
-        "Schedule maintenance if irregularities persist."
+        "Flush coolant loop and rerun the scrubber cycle."
       ],
       "Life support nominal (no issues detected).": [
         "No action required — subsystem nominal. Continue routine monitoring."
@@ -606,12 +609,12 @@
         "Run a battery health diagnostic.",
         "Switch non-critical loads to auxiliary or reduce demand.",
         "Attempt a controlled recharge cycle and monitor temperature.",
-        "Plan replacement if capacity has degraded beyond safe margins."
+        "Reroute auxiliary bus and hold a controlled recharge."
       ],
       "Auxiliary generator offline.": [
         "Attempt a remote restart of the generator.",
         "Check fuel/auxiliary resource levels and ignition systems.",
-        "If remote restart fails, dispatch maintenance or switch load to primary."
+        "If restart fails, reroute the load onto the primary bus."
       ],
       "Power system nominal (no issues detected).": [
         "No action required — subsystem nominal. Continue routine monitoring."
@@ -622,7 +625,7 @@
         "Monitor integrity trend for further decline.",
         "Redistribute power to shield emitters if allowed.",
         "Inspect for recent impacts or external stress to the hull.",
-        "Schedule a full shield diagnostic sweep."
+        "Cycle deflector harmonics and log the new integrity."
       ],
       "Minor field distortion detected.": [
         "Run field calibration routine.",
@@ -683,7 +686,7 @@
         "Check drone bay power feed and interlocks.",
         "Attempt remote reboot of drone bay controllers.",
         "Verify drone launch rails are unobstructed.",
-        "If hardware failure suspected, schedule engineering inspection."
+        "If the bay stays dark, re-seat the drone bay power relay."
       ],
       "Countermeasure dispenser malfunctioning.": [
         "Run dispenser cycle test and clear any jams.",
@@ -703,7 +706,7 @@
       "Primary weapon capacitor charging fault.": [
         "Check capacitor bank voltages and charge controller logs.",
         "Isolate the affected bank and attempt a controlled recharge.",
-        "Schedule replacement of degraded capacitor modules."
+        "Purge the plasma manifold and isolate the weak capacitor bank."
       ],
       "Turret servo misalignment on port side.": [
         "Run turret alignment routine and recalibrate servos.",
@@ -739,7 +742,7 @@
 
       // Thermal Control
       "Heat exchanger fouling detected.": [
-        "Increase blowdown temporarily and schedule cleaning of heat exchangers.",
+        "Flush the heat exchanger and watch the temperature delta.",
         "Check inlet/outlet temperature deltas and log for trends."
       ],
       "Coolant pump RPM outside expected range.": [
@@ -758,15 +761,15 @@
       "Micrometeorite puncture detected at sector 4A.": [
         "Log location and monitor pressure differential.",
         "Apply emergency patch if available and announce to crew.",
-        "Schedule EVA or remote repair depending on severity."
+        "Seal the puncture with an internal patch and recheck pressure."
       ],
       "Composite layer delamination trend.": [
         "Reduce stress loads in affected area and plan inspection.",
-        "Schedule detailed structural analysis."
+        "Recalibrate hull strain sensors and compare the new trace."
       ],
       "Armor plating microfractures detected.": [
         "Localize and reinforce plating; avoid high-load maneuvers.",
-        "Plan replacement during next maintenance window."
+        "Re-seat the fractured plate and bond a field patch."
       ],
       "Hull Integrity nominal (no issues detected).": [
         "No action required — subsystem nominal. Continue routine monitoring."
@@ -780,7 +783,7 @@
       ],
       "Artificial gravity emitters out of phase.": [
         "Resync emitter clocks and monitor phase error correction.",
-        "Schedule emitter maintenance if resync fails."
+        "If resync fails, reroute the deck to the backup emitter pair."
       ],
       "Local micro-gravity pocket reported.": [
         "Mark affected region and caution crew.",
@@ -834,16 +837,30 @@
     const subsystemStates = {};
 
     // Simple beep generator using WebAudio
-    function beep(duration = 120, freq = 440, type = 'sine', volume = 0.03) {
+    function beep(duration = 180, freq = 210, type = 'sine', volume = 0.62) {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         const o = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
         const g = ctx.createGain();
         o.type = type;
-        o.frequency.value = freq;
+        o.frequency.value = Math.min(freq, 320);
+        filter.type = 'lowpass';
+        filter.frequency.value = 480;
         g.gain.value = volume;
-        o.connect(g);
-        g.connect(ctx.destination);
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 8;
+        comp.ratio.value = 2.2;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.18;
+        const master = ctx.createGain();
+        master.gain.value = 0.8;
+        comp.connect(master);
+        master.connect(ctx.destination);
+        o.connect(filter);
+        filter.connect(g);
+        g.connect(comp);
         o.start();
         setTimeout(() => { o.stop(); ctx.close(); }, duration);
       } catch (e) { /* ignore if audio not allowed */ }
@@ -944,7 +961,7 @@
         }, 1600);
 
         // light success beep (very subtle)
-        try { beep(110, 740, 'sine', 0.02); } catch(e) {}
+        try { beep(160, 240, 'triangle', 0.6); } catch(e) {}
       } catch (e) {
         // fail silently if something goes wrong
       }
@@ -1049,7 +1066,22 @@
       const recs = recommendations[errorText] || null;
 
       if (recs && recs.length > 0) {
-        recommendationList.innerHTML = recs.map(r => `<li>${r}</li>`).join('');
+        recommendationList.innerHTML = '';
+        recs.forEach((r, i) => {
+          const li = document.createElement('li');
+          li.style.listStyle = 'none';
+          const label = document.createElement('label');
+          label.style.display = 'flex';
+          label.style.gap = '8px';
+          label.style.alignItems = 'flex-start';
+          const box = document.createElement('input');
+          box.type = 'checkbox';
+          if (i === 0) box.dataset.resolves = '1';
+          label.appendChild(box);
+          label.appendChild(document.createTextNode(r));
+          li.appendChild(label);
+          recommendationList.appendChild(li);
+        });
         recommendationsSection.style.display = 'block';
         escalationAdded = false;
       } else {
@@ -1114,9 +1146,31 @@
     // Fix button behavior (attempt)
     fixBtn.addEventListener('click', () => {
       if (!selectedArea || !currentError || fixBtn.disabled) return;
-      appendLog(`Attempting fix for ${selectedArea} — ${currentError}`);
-      // simulate fix success for non-nominal issues
-      const success = Math.random() > 0.35;
+      const picked = recommendationList.querySelectorAll('input[type="checkbox"]:checked');
+      if (!picked.length) {
+        diagnosticsStatus.textContent = 'Select at least one recommended action.';
+        return;
+      }
+      appendLog(`Recalibrating ${selectedArea} — ${currentError}`);
+      fixBtn.disabled = true;
+      let bar = document.getElementById('fixSweep');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'fixSweep';
+        bar.style.cssText = 'margin-top:8px;height:10px;border-radius:8px;background:rgba(255,255,255,0.06);overflow:hidden';
+        bar.innerHTML = '<i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#7ef0df,#c084fc);transition:width 1.1s linear"></i>';
+        fixBtn.parentNode.appendChild(bar);
+      }
+      const fill = bar.querySelector('i');
+      fill.style.width = '0%';
+      requestAnimationFrame(() => { fill.style.width = '100%'; });
+      try { beep(140, 196, 'sine', 0.6); } catch (e) {}
+      setTimeout(() => finishFix(), 1150);
+    });
+
+    function finishFix() {
+      const picked = recommendationList.querySelectorAll('input[type="checkbox"]:checked');
+      const success = Array.from(picked).some(box => box.dataset.resolves === '1');
       const root = getComputedStyle(document.documentElement);
       const danger = root.getPropertyValue('--danger').trim() || '#ff6b6b';
       const successColor = root.getPropertyValue('--success').trim() || '#4ade80';
@@ -1148,8 +1202,10 @@
           recommendationList.appendChild(li);
           escalationAdded = true;
         }
+        appendLog('Sweep finished. Fault still open — try again or escalate.');
+        updateFixButtonState();
       }
-    });
+    }
 
     // Download report with all visible logs
     downloadBtn.addEventListener('click', () => {
